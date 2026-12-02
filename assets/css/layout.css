@@ -66,6 +66,84 @@
     text-transform: uppercase;
 }
 
+/* ---------- Search bar publik, digunakan landing dan katalog ---------- */
+.searchbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 177px;
+    background: var(--cream-100);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-search);
+    overflow: hidden;
+}
+
+.searchbar__field {
+    padding: 11px 22px;
+    border-right: 1px solid var(--border-strong);
+    min-width: 0;
+}
+
+.searchbar__label {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-bottom: 3px;
+}
+
+.searchbar__control {
+    width: 100%;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--text-base);
+    color: var(--text);
+}
+
+.searchbar__control::placeholder { color: var(--ink-700); }
+
+.searchbar__select {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.searchbar__select select {
+    appearance: none;
+    padding-right: 24px;
+    cursor: pointer;
+}
+
+.searchbar__select .icon {
+    position: absolute;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    color: var(--ink-700);
+    pointer-events: none;
+}
+
+.searchbar__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: var(--text-base);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.searchbar__button:hover { background: var(--primary-hover); }
+
+.searchbar__button:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
 /* ============================================================
    Footer
    ============================================================ */
@@ -145,38 +223,98 @@
     font-size: var(--text-sm);
 }
 
+.testimonial__stars {
+    display: inline-flex;
+    align-items: center;
+    letter-spacing: 1px;
+    font-size: 12px;
+    color: var(--ink-900);
+}
+
+.testimonial__half {
+    background: linear-gradient(90deg, var(--ink-900) 50%, var(--sand-300) 50%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.site-footer__bottom {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 0 32px 20px;
+    font-size: var(--text-xs);
+    color: var(--cream-200);
+    opacity: 0.8;
+}
+
 /* ============================================================
-   Layout auth (split screen)
+   Layout auth (mobile-first: satu kolom, lalu split screen)
    ============================================================ */
 .auth {
-    display: grid;
-    grid-template-columns: 49.3% 50.7%;
     min-height: 100vh;
     background: var(--cream-300);
 }
 
 .auth__panel {
-    padding: 20px 28px 44px;
+    min-height: 100vh;
+    padding: 20px 20px 36px;
+    display: flex;
+    flex-direction: column;
+}
+
+.auth__inner {
+    width: 100%;
+    max-width: 359px;
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
 }
 
 .auth__brand {
     display: inline-block;
-    margin: 0 0 40px;
+    margin: 0 0 32px;
     align-self: flex-start;
 }
 
 .auth__content {
     width: 100%;
-    max-width: 359px;
 }
 
 .auth__media {
-    background-color: var(--sand-300);
-    background-image: url("/assets/img/auth-hall.jpg");
-    background-size: cover;
-    background-position: center;
+    display: none;
+}
+
+/* Desktop: panel kiri + foto, kolom form dipusatkan tanpa mengubah lebarnya. */
+@media (min-width: 861px) {
+    .auth {
+        display: grid;
+        grid-template-columns: 49.3% 50.7%;
+    }
+
+    .auth__panel {
+        min-height: 0;
+        padding: 20px 38px 8px;
+    }
+
+    .auth__brand {
+        margin-bottom: 44px;
+    }
+
+    .auth__media {
+        display: block;
+        background-color: var(--sand-300);
+        background-image: url("/assets/img/auth-hall.jpg");
+        background-size: cover;
+        background-position: center;
+    }
+}
+
+/* Di layar yang lebih tinggi dari frame Figma (595 px), blok form boleh turun
+   ke tengah. Di 885x595 posisinya tetap di atas seperti referensi. */
+@media (min-width: 861px) and (min-height: 596px) {
+    .auth__inner {
+        margin-block: auto;
+    }
 }
 
 /* ============================================================
@@ -446,12 +584,14 @@
     .content { padding: 24px 20px 40px; }
 }
 
-@media (max-width: 860px) {
-    .auth { grid-template-columns: 1fr; }
-    .auth__media { display: none; }
-    .auth__panel { padding: 22px 24px 48px; min-height: 100vh; }
-    .auth__brand { margin-bottom: 48px; }
-    .auth__content { max-width: 100%; }
+@media (max-width: 900px) {
+    .searchbar { grid-template-columns: 1fr 1fr; }
+    .searchbar__field:nth-child(3) { border-right: 0; }
+    .searchbar__field:nth-child(4) { border-top: 1px solid var(--border-strong); }
+    .searchbar__button {
+        grid-column: 1 / -1;
+        min-height: 54px;
+    }
 }
 
 @media (max-width: 760px) {
@@ -460,6 +600,10 @@
     .site-nav__cta { margin-left: auto; min-width: 140px; }
     .site-footer__inner { flex-direction: column; padding: 24px 20px; }
     .testimonial { width: 100%; }
+    .searchbar { grid-template-columns: 1fr; }
+    .searchbar__field { border-right: 0; border-bottom: 1px solid var(--border-strong); }
+    .searchbar__field:nth-child(3) { border-right: 0; }
+    .searchbar__field:nth-child(4) { border-top: 0; }
 }
 
 @media (max-width: 700px) {

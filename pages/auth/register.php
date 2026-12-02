@@ -21,6 +21,7 @@ auth_buka('auth--rapat');
         'autocomplete' => 'name',
         'maks'         => 100,
         'wajib'        => true,
+        'validasi'     => 'nama',
     ]) ?>
 
     <?= kolom_input([
@@ -31,6 +32,7 @@ auth_buka('auth--rapat');
         'autocomplete' => 'email',
         'maks'         => 100,
         'wajib'        => true,
+        'validasi'     => 'email',
     ]) ?>
 
     <?= kolom_input([
@@ -38,19 +40,21 @@ auth_buka('auth--rapat');
         'label'       => 'Nomor Telepon',
         'tipe'        => 'tel',
         'placeholder' => '08xxxxxxxxxx',
-        'inputmode'   => 'numeric',
-        'maks'        => 14,
+        'inputmode'   => 'tel',
+        'maks'        => 20,
         'wajib'       => true,
+        'validasi'    => 'telepon',
     ]) ?>
 
     <?= kolom_input([
         'name'         => 'password',
         'label'        => 'Kata Sandi',
         'tipe'         => 'password',
-        'placeholder'  => 'Minimal 8 karakter',
+        'placeholder'  => 'Minimal 6 karakter',
         'autocomplete' => 'new-password',
-        'min'          => 8,
+        'min'          => 6,
         'wajib'        => true,
+        'validasi'     => 'sandi',
     ]) ?>
     <?= meter_sandi('password') ?>
 
@@ -60,8 +64,9 @@ auth_buka('auth--rapat');
         'tipe'         => 'password',
         'placeholder'  => 'Ketik ulang kata sandi',
         'autocomplete' => 'new-password',
-        'min'          => 8,
+        'min'          => 6,
         'wajib'        => true,
+        'validasi'     => 'ulangi',
     ]) ?>
 
     <?= tombol('Daftar Sekarang', [

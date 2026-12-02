@@ -148,7 +148,26 @@ function valid_email(string $email): bool
     return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
 }
 
+/**
+ * Rapikan nomor telepon ke bentuk lokal 08... supaya muat di varchar(14).
+ * Menerima 08..., 8..., 628..., +62 812-3456-7890, dan spasi/tanda hubung.
+ */
+function normalisasi_telepon(string $nomor): string
+{
+    $digit = preg_replace('/\D+/', '', $nomor) ?? '';
+
+    if (str_starts_with($digit, '620')) {
+        $digit = '0' . substr($digit, 3);
+    } elseif (str_starts_with($digit, '62')) {
+        $digit = '0' . substr($digit, 2);
+    } elseif (str_starts_with($digit, '8')) {
+        $digit = '0' . $digit;
+    }
+
+    return $digit;
+}
+
 function valid_telepon(string $nomor): bool
 {
-    return (bool) preg_match('/^0[0-9]{9,13}$/', $nomor);
+    return (bool) preg_match('/^[0-9]{8,13}$/', $nomor);
 }

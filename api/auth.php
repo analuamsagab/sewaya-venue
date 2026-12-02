@@ -55,22 +55,22 @@ switch ($aksi) {
     case 'register':
         $nama = trim((string) ($input['nama_lengkap'] ?? ''));
         $email = mb_strtolower(trim((string) ($input['email'] ?? '')));
-        $telp = preg_replace('/[\s\-]/', '', (string) ($input['no_telp'] ?? '')) ?? '';
+        $telp = normalisasi_telepon((string) ($input['no_telp'] ?? ''));
         $password = (string) ($input['password'] ?? '');
         $ulangi = (string) ($input['ulangi_password'] ?? '');
 
         $galat = [];
-        if (mb_strlen($nama) < 3 || mb_strlen($nama) > 100) {
-            $galat['nama_lengkap'] = 'Nama lengkap 3 sampai 100 karakter.';
+        if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100) {
+            $galat['nama_lengkap'] = 'Nama lengkap 2 sampai 100 karakter.';
         }
         if (!valid_email($email) || mb_strlen($email) > 100) {
             $galat['email'] = 'Format email tidak valid.';
         }
         if (!valid_telepon($telp)) {
-            $galat['no_telp'] = 'Nomor telepon diawali 0 dan terdiri dari 10 sampai 14 angka.';
+            $galat['no_telp'] = 'Nomor telepon 8 sampai 13 angka.';
         }
-        if (strlen($password) < 8) {
-            $galat['password'] = 'Kata sandi minimal 8 karakter.';
+        if (strlen($password) < 6) {
+            $galat['password'] = 'Kata sandi minimal 6 karakter.';
         }
         if ($password !== $ulangi) {
             $galat['ulangi_password'] = 'Ulangan kata sandi tidak sama.';
@@ -175,8 +175,8 @@ switch ($aksi) {
         if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
             $galat['token'] = 'Token tidak valid.';
         }
-        if (strlen($password) < 8) {
-            $galat['password'] = 'Kata sandi minimal 8 karakter.';
+        if (strlen($password) < 6) {
+            $galat['password'] = 'Kata sandi minimal 6 karakter.';
         }
         if ($password !== $ulangi) {
             $galat['ulangi_password'] = 'Ulangan kata sandi tidak sama.';

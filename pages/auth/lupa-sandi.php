@@ -20,6 +20,7 @@ auth_buka('auth--kaps');
         'placeholder'  => 'nama@gmail.com',
         'autocomplete' => 'email',
         'wajib'        => true,
+        'validasi'     => 'email',
     ]) ?>
 
     <?= tombol('Kirim Tautan Reset', [

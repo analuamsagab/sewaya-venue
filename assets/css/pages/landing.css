@@ -86,89 +86,6 @@
     margin: -62px auto 0;
 }
 
-.searchbar {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 177px;
-    background: var(--cream-100);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-search);
-    overflow: hidden;
-}
-
-.searchbar__field {
-    padding: 11px 22px;
-    border-right: 1px solid var(--border-strong);
-    min-width: 0;
-}
-
-.searchbar__label {
-    display: block;
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    margin-bottom: 3px;
-}
-
-.searchbar__control {
-    width: 100%;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: var(--text-base);
-    color: var(--text);
-}
-
-.searchbar__control::placeholder { color: var(--ink-700); }
-
-.searchbar__control:disabled {
-    color: var(--ink-700);
-    -webkit-text-fill-color: var(--ink-700);
-    opacity: 1;
-}
-
-.searchbar__select {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.searchbar__select select {
-    appearance: none;
-    padding-right: 24px;
-    cursor: not-allowed;
-}
-
-.searchbar__select .icon {
-    position: absolute;
-    right: 4px;
-    width: 18px;
-    height: 18px;
-    color: var(--ink-700);
-}
-
-.searchbar__button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: var(--primary);
-    color: var(--on-primary);
-    font-size: var(--text-base);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.searchbar__button:hover {
-    background: var(--primary-hover);
-}
-
-.searchbar__button:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-}
-
 /* ---------- Kategori + judul ---------- */
 .kategori {
     display: flex;
@@ -299,46 +216,12 @@ a.service-card:hover {
     margin-top: 0;
 }
 
-.site-footer__bottom {
-    max-width: var(--content-max);
-    margin: 0 auto;
-    padding: 0 32px 20px;
-    font-size: var(--text-xs);
-    color: var(--cream-200);
-    opacity: 0.8;
-}
-
-.testimonial__stars {
-    display: inline-flex;
-    align-items: center;
-    letter-spacing: 1px;
-    font-size: 12px;
-    color: var(--ink-900);
-}
-
-.testimonial__half {
-    background: linear-gradient(90deg, var(--ink-900) 50%, var(--sand-300) 50%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
 /* ---------- Responsif ---------- */
 @media (max-width: 1180px) {
     .wrap { padding: 0 40px; }
     .hero__inner { padding: 40px 40px 74px; }
     .hero__search { padding: 0 30px; }
     .services__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 900px) {
-    .searchbar { grid-template-columns: 1fr 1fr; }
-    .searchbar__field:nth-child(2) { border-right: 0; }
-    .searchbar__field:nth-child(3) { border-top: 1px solid var(--border-strong); }
-    .searchbar__button {
-        grid-column: 1 / -1;
-        min-height: 54px;
-    }
 }
 
 @media (max-width: 760px) {
@@ -349,10 +232,6 @@ a.service-card:hover {
         background: var(--overlay-hero-mobile);
     }
     .hero__search { margin-top: 0; padding: 0 14px; }
-    .searchbar { grid-template-columns: 1fr; }
-    .searchbar__field { border-right: 0; border-bottom: 1px solid var(--border-strong); }
-    .searchbar__field:nth-child(2) { border-right: 0; }
-    .searchbar__field:nth-child(3) { border-top: 0; }
     .kategori { margin-top: 48px; gap: 10px; }
     .section-title { font-size: 28px; }
     .services { margin-top: 32px; padding: 34px 0; }

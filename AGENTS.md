@@ -46,6 +46,10 @@ booking_status_log(id_log, id_booking, status_lama, status_baru, catatan, dibaca
 password_reset(id_reset, email, token_hash, expires_at, used_at, created_at)
 ```
 
+- `database/002_katalog.sql` adds `room.luas` and `room.fasilitas` (JSON). The migration
+  fills currently null values for the three existing rooms with demo data; do not treat
+  those values as management-confirmed room specifications.
+
 Required fixes already tracked in `database/001_init.sql`:
 `users.password varchar(16)` → `varchar(255)` (bcrypt hash is 60 chars), `room.deskripsi` → `TEXT`.
 
@@ -54,8 +58,11 @@ Required fixes already tracked in `database/001_init.sql`:
 - **Figma**: file `38FmRxRE3rNWZpiwb6eR1F`, page `User` (node `2001:46`). One page only.
   Screens: Landing, Dashboard, Login, Register, Forget Password, New Password.
   No Admin/CMS screens exist — that area is out of scope.
+- Catalog design: file `Wf3reXVPdwMyG2IDQHgGiJ`, page `04. Daftar ruangan` (node `0:1`).
+  Pages 05/06 are pending and remain out of scope.
 - Routes are whitelisted in `index.php`: `beranda`, `login`, `register`, `lupa-sandi`,
-  `sandi-baru`, `dashboard`. JSON endpoints: `api/auth.php?action=login|register|lupa-sandi|sandi-baru|logout`.
+  `sandi-baru`, `dashboard`, `katalog`, `ruangan`. JSON endpoints:
+  `api/auth.php?action=login|register|lupa-sandi|sandi-baru|logout`.
 - Figma has **no variables** (`get_variable_defs` returns `{}`), so design tokens are
   transcribed by hand into `assets/css/tokens.css`. That file is the only place for raw values.
 - `assets/img/*.png` are **stale page screenshots** (dashboard says "Rizqi", Figma says "Aditya").
@@ -74,8 +81,9 @@ Required fixes already tracked in `database/001_init.sql`:
   `<svg class="icon"><use href="/assets/icons/sprite.svg#icon-x"></use></svg>`.
 - Unbuilt screens are rendered disabled (`aria-disabled="true"`, tooltip "Belum tersedia").
   Do not invent routes or placeholder pages.
-- The landing "Pesan Ruangan" button links to `dashboard`; `auth_require()` redirects guests
-  to login with the flash "Silakan masuk dulu untuk memesan ruangan."
+- Landing search submits to the public `katalog`; the room-detail "Pesan ruangan" CTA links
+  to `dashboard`. `auth_require()` redirects guests to login with the flash
+  "Silakan masuk dulu untuk memesan ruangan."
 
 ## Security rules
 
@@ -91,6 +99,8 @@ Required fixes already tracked in `database/001_init.sql`:
 - Booking status has no `Selesai`, but ratings are only allowed after a booking is finished.
 - "Kehilangan" report category: `fitur-ui-ux.md` gives it to Users, `analisis-awal.md` to Admin.
 - Discount tiers, operating hours, and corkage fee are all "set by management" with no values.
+- Half-day/full-day detail prices are previews calculated as 4×/8× the hourly rate; they are
+  not booking prices. Replace the demo room area/facility values when management data exists.
 
 ## Commands
 

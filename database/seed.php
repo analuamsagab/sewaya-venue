@@ -43,16 +43,20 @@ foreach ($users as [$id, $role, $nama, $email, $telp, $status]) {
 }
 
 $rooms = [
-    [1, 'Arunika', 'Ruang rapat hangat dengan pencahayaan alami, cocok untuk rapat strategi dan presentasi tim.', 12, 'Ruang rapat', '2', 350000, 'room-arunika.jpg', 'tersedia'],
-    [2, 'Nawasena', 'Aula serbaguna dengan proyektor besar dan tata letak fleksibel untuk workshop serta seminar.', 30, 'Workshop', '1', 600000, 'room-nawasena.jpg', 'tersedia'],
-    [3, 'Aksara', 'Ruang diskusi intim dengan meja bundar, ideal untuk sesi ide dan pertemuan kecil.', 8, 'Diskusi', '3', 250000, 'room-aksara.jpg', 'tersedia'],
+    [1, 'Arunika', 'Ruang rapat hangat dengan pencahayaan alami, cocok untuk rapat strategi dan presentasi tim.', 12, 'Ruang rapat', '2', 350000, 'room-arunika.jpg', 48, ['Wi-Fi', 'AC', 'Proyektor', 'Papan tulis'], 'tersedia'],
+    [2, 'Nawasena', 'Aula serbaguna dengan proyektor besar dan tata letak fleksibel untuk workshop serta seminar.', 30, 'Workshop', '1', 600000, 'room-nawasena.jpg', 180, ['Wi-Fi', 'AC', 'Proyektor', 'Sound system', 'Panggung'], 'tersedia'],
+    [3, 'Aksara', 'Ruang diskusi intim dengan meja bundar, ideal untuk sesi ide dan pertemuan kecil.', 8, 'Diskusi', '3', 250000, 'room-aksara.jpg', 24, ['Wi-Fi', 'AC', 'TV', 'Papan tulis'], 'tersedia'],
 ];
 $stmt = $pdo->prepare(
-    'INSERT INTO room (id_room, nama, deskripsi, kapasitas, kategori, lantai, harga_per_jam, foto, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO room
+        (id_room, nama, deskripsi, kapasitas, kategori, lantai, harga_per_jam, foto, luas, fasilitas, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
 );
-foreach ($rooms as $room) {
-    $stmt->execute($room);
+foreach ($rooms as [$idRoom, $namaRoom, $deskripsi, $kapasitas, $kategori, $lantai, $harga, $foto, $luas, $fasilitas, $statusRoom]) {
+    $stmt->execute([
+        $idRoom, $namaRoom, $deskripsi, $kapasitas, $kategori, $lantai, $harga, $foto,
+        $luas, json_encode($fasilitas, JSON_UNESCAPED_UNICODE), $statusRoom,
+    ]);
 }
 
 /** Tanggal relatif supaya dashboard tetap relevan kapan pun demo dijalankan. */

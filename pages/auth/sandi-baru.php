@@ -38,10 +38,11 @@ auth_buka();
             'name'         => 'password',
             'label'        => 'Kata Sandi',
             'tipe'         => 'password',
-            'placeholder'  => 'Minimal 8 karakter',
+            'placeholder'  => 'Minimal 6 karakter',
             'autocomplete' => 'new-password',
-            'min'          => 8,
+            'min'          => 6,
             'wajib'        => true,
+            'validasi'     => 'sandi',
         ]) ?>
         <?= meter_sandi('password') ?>
 
@@ -51,8 +52,9 @@ auth_buka();
             'tipe'         => 'password',
             'placeholder'  => 'Ketik ulang kata sandi',
             'autocomplete' => 'new-password',
-            'min'          => 8,
+            'min'          => 6,
             'wajib'        => true,
+            'validasi'     => 'ulangi',
         ]) ?>
 
         <?= tombol('Buat Kata Sandi', [

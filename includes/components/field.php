@@ -16,6 +16,7 @@ function kolom_input(array $o): string
     $autocomplete = (string) ($o['autocomplete'] ?? '');
     $wajib       = !empty($o['wajib']);
     $kelas       = 'field' . (!empty($o['kelas']) ? ' ' . $o['kelas'] : '');
+    $validasi    = (string) ($o['validasi'] ?? '');
 
     $atribut = ' id="' . e($id) . '" name="' . e($nama) . '" type="' . e($tipe) . '"';
     $atribut .= ' value="' . e($nilai) . '"';
@@ -38,6 +39,10 @@ function kolom_input(array $o): string
     if (isset($o['inputmode'])) {
         $atribut .= ' inputmode="' . e((string) $o['inputmode']) . '"';
     }
+    if ($validasi !== '') {
+        $atribut .= ' data-validasi="' . e($validasi) . '"';
+        $atribut .= ' aria-describedby="' . e($id) . '-pesan"';
+    }
 
     $html = '<div class="' . e($kelas) . '">';
     if ($label !== '') {
@@ -46,6 +51,10 @@ function kolom_input(array $o): string
     $html .= '<input class="input"' . $atribut . '>';
     if ($hint !== '') {
         $html .= '<p class="field__hint">' . e($hint) . '</p>';
+    }
+    if ($validasi !== '') {
+        $html .= '<p class="field__pesan" id="' . e($id) . '-pesan" data-pesan'
+            . ' aria-live="polite" hidden></p>';
     }
 
     return $html . '</div>';

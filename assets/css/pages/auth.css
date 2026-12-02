@@ -17,7 +17,7 @@
 }
 
 .auth__title {
-    font-size: 40px;
+    font-size: 34px;
     font-weight: 500;
     line-height: 1.1;
     letter-spacing: -0.01em;
@@ -28,14 +28,14 @@
     display: block;
     width: 130px;
     height: 1px;
-    margin: 12px 0 14px;
+    margin: 10px 0 0;
     background: var(--primary);
 }
 
 .auth__lead {
     font-size: var(--text-base);
     color: var(--brown-600);
-    margin-top: 12px;
+    margin-top: 14px;
 }
 
 .auth__subjudul {
@@ -47,7 +47,7 @@
 
 /* Halaman daftar lebih rapat: brand langsung diikuti judul. */
 .auth--rapat .auth__brand {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 /* Form auth memakai kontrol yang lebih ringkas daripada dashboard. */
@@ -88,12 +88,12 @@
 .auth__form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
     margin-top: 24px;
 }
 
 .auth__form--rapat {
-    gap: 8px;
+    gap: 10px;
     margin-top: 14px;
 }
 
@@ -138,7 +138,7 @@
 }
 
 .auth__footer {
-    margin-top: 18px;
+    margin-top: 20px;
     font-size: var(--text-base);
     color: var(--text-muted);
 }
@@ -193,7 +193,35 @@
 .meter[data-level="4"] .meter__text { color: var(--meter-4); }
 .meter[data-level="4"] .meter__bars i { background: var(--meter-4); }
 
-@media (max-width: 860px) {
-    .auth__title { font-size: 34px; }
-    .auth__brand { margin-bottom: 42px; }
+/* Desktop: jarak mengikuti frame Figma 885x595. */
+@media (min-width: 861px) {
+    .auth__title { font-size: 40px; }
+
+    .auth__rule { margin-top: 12px; }
+
+    .auth__form {
+        gap: 14px;
+        margin-top: 32px;
+    }
+
+    .auth__form--rapat {
+        gap: 5px;
+        margin-top: 12px;
+    }
+
+    .auth--rapat .auth__rule { margin-top: 2px; }
+
+    .auth--rapat .auth__brand { margin-bottom: 14px; }
+
+    .auth--rapat .auth__subjudul { margin-top: 2px; }
+
+    .auth--rapat .auth__form { margin-top: 8px; }
+
+    .auth--rapat .meter { margin-top: 0; }
+
+    .auth__submit { margin-top: 12px; }
+
+    .auth__footer { margin-top: 26px; }
+
+    .auth--rapat .auth__footer { margin-top: 2px; }
 }

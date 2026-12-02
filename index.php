@@ -18,6 +18,8 @@ $daftarHalaman = [
     'lupa-sandi' => 'pages/auth/lupa-sandi.php',
     'sandi-baru' => 'pages/auth/sandi-baru.php',
     'dashboard'  => 'pages/dashboard.php',
+    'katalog'    => 'pages/katalog.php',
+    'ruangan'    => 'pages/ruangan.php',
 ];
 
 if (!isset($daftarHalaman[$halaman])) {

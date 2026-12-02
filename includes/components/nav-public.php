@@ -7,7 +7,7 @@ function nav_public(string $aktif = 'beranda'): string
 
     $tautan = [
         ['beranda', 'Beranda',  url('beranda'), false],
-        ['katalog', 'Katalog',  null,           true],
+        ['katalog', 'Katalog',  url('katalog'), false],
         ['riwayat', 'Riwayat',  null,           true],
         ['profil',  'Profil',   null,           true],
     ];

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+$kategoriRuangan = daftar_kategori_ruangan();
 halaman_mulai('Beranda', 'page-landing', ['/assets/css/pages/landing.css']);
 echo nav_public('beranda');
 
@@ -23,7 +24,7 @@ $layanan = [
         'nomor' => '03',
         'judul' => 'Katalog Venue',
         'desk'  => 'Jelajahi tempat yang sesuai dengan kebutuhan acara.',
-        'href'  => null,
+        'href'  => url('katalog'),
         'isi'   => false,
     ],
     [
@@ -78,36 +79,7 @@ $kartuLayanan = static function (array $kartu): string {
     </section>
 
     <div class="hero__search">
-        <div class="searchbar">
-            <div class="searchbar__field">
-                <label class="searchbar__label" for="cari-venue">Nama venue atau lokasi</label>
-                <input class="searchbar__control" id="cari-venue" type="text"
-                       placeholder="Cari venue atau kota" disabled>
-            </div>
-
-            <div class="searchbar__field">
-                <label class="searchbar__label" for="cari-jenis">Jenis acara</label>
-                <div class="searchbar__select">
-                    <select class="searchbar__control" id="cari-jenis" disabled>
-                        <option>Semua acara</option>
-                        <option>Rapat &amp; konferensi</option>
-                        <option>Pernikahan</option>
-                        <option>Acara privat</option>
-                    </select>
-                    <?= ikon('chevron-down') ?>
-                </div>
-            </div>
-
-            <div class="searchbar__field">
-                <label class="searchbar__label" for="cari-tanggal">Tanggal acara</label>
-                <input class="searchbar__control" id="cari-tanggal" type="text"
-                       placeholder="Pilih tanggal" disabled>
-            </div>
-
-            <a class="searchbar__button" href="<?= e(url('dashboard')) ?>">
-                Pesan Ruangan
-            </a>
-        </div>
+        <?= form_cari_ruangan($kategoriRuangan) ?>
     </div>
 
     <div class="wrap">
@@ -137,31 +109,7 @@ $kartuLayanan = static function (array $kartu): string {
     </section>
 </main>
 
-<footer class="site-footer">
-    <div class="site-footer__inner">
-        <div>
-            <p class="brand">SEWAYA</p>
-            <p class="site-footer__tagline">Penyewa Venue Terpercaya</p>
-            <p class="site-footer__contact">Hubungi Kami : 081234567890</p>
-        </div>
-
-        <div class="testimonial">
-            <div class="testimonial__author">
-                <span class="testimonial__avatar"><?= ikon('user-round', 'icon icon--sm') ?></span>
-                <span>Mischa Andanu &middot; Tiktok</span>
-            </div>
-            <p class="testimonial__quote">&ldquo;Pelayanan sangat ramah&rdquo;</p>
-            <div class="testimonial__rating">
-                <span>4,5</span>
-                <span class="testimonial__stars" aria-label="4,5 dari 5">
-                    &#9733;&#9733;&#9733;&#9733;<span class="testimonial__half">&#9733;</span>
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <p class="site-footer__bottom">&copy; 2026 SEWAYA. Seluruh hak cipta dilindungi.</p>
-</footer>
+<?= footer_publik() ?>
 
 <?php
 halaman_selesai();

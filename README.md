@@ -7,24 +7,25 @@ Program Sewaya Venue merupakan program yang diciptakan untuk menyelesaikan tugas
 - JSON
 - AJAX
 
-## Deployment
+## Menjalankan aplikasi dengan Podman (development)
 
-Windows :
-- Install Xampp
-- Run Apache
-- Letakkan Source Code di dalam folder htdocs
+Alur ini untuk development/demo, bukan konfigurasi produksi. Jalankan dari root repository. Podman CLI dipakai langsung; `podman compose` tidak diperlukan.
 
-Linux :  
-Clone Repository Ini 
-```
-git clone https://github.com/analuamsagab/sewaya-venue
+```bash
+bash scripts/podman-dev.sh up
 ```
 
-Deploy
+Web tersedia di `http://<alamat-server>:8081/` (lokal: `http://localhost:8081/`). Jika tidak bisa diakses dari jaringan, izinkan port 8081 pada firewall server.
+
+Perintah lain:
+
+```bash
+bash scripts/podman-dev.sh logs
+bash scripts/podman-dev.sh down
+bash scripts/podman-dev.sh seed  # menghapus dan mengisi ulang semua data demo
 ```
-rm /var/www/html/index.html
-mv sewaya-venue/* /var/www/html
-```
+
+Database MySQL hanya tersedia di dalam Podman pod dan datanya disimpan pada named volume. Jangan gunakan kredensial contoh dari `.env.podman` untuk produksi. `config/config.php` dibuat lokal dari `config/config.example.php` dan tidak boleh dikomit.
 
 ## Penutup
 Made With Passion by Kelompok 5

@@ -1,0 +1,5 @@
+.git
+.env.podman
+config/config.php
+uploads/*
+!uploads/.gitkeep

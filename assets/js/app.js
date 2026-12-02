@@ -292,6 +292,73 @@
         });
     });
 
+    /* ---------- Rentang harga pada filter katalog ---------- */
+    document.querySelectorAll('[data-price-range]').forEach((rentang) => {
+        const minimum = rentang.querySelector('[data-price-min]');
+        const maksimum = rentang.querySelector('[data-price-max]');
+        const track = rentang.querySelector('[data-price-track]');
+        const fill = rentang.querySelector('[data-price-fill]');
+        const output = rentang.querySelector('[data-price-output]');
+
+        if (!minimum || !maksimum || !track || !fill || !output) {
+            return;
+        }
+
+        const formatRupiah = (nilai) => new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        }).format(nilai).replace(/\s/g, '');
+
+        const perbarui = (penggerak) => {
+            const batasMin = Number(minimum.min);
+            const batasMax = Number(minimum.max);
+            let nilaiMin = Number(minimum.value);
+            let nilaiMax = Number(maksimum.value);
+
+            if (nilaiMin > nilaiMax) {
+                if (penggerak === minimum) {
+                    nilaiMax = nilaiMin;
+                    maksimum.value = String(nilaiMax);
+                } else {
+                    nilaiMin = nilaiMax;
+                    minimum.value = String(nilaiMin);
+                }
+            }
+
+            const rentang = Math.max(1, batasMax - batasMin);
+            const awal = ((nilaiMin - batasMin) / rentang) * 100;
+            const akhir = ((nilaiMax - batasMin) / rentang) * 100;
+            fill.style.left = awal + '%';
+            fill.style.width = (akhir - awal) + '%';
+            minimum.style.zIndex = nilaiMin >= batasMax - Number(minimum.step) ? '3' : '2';
+            maksimum.style.zIndex = '2';
+            output.textContent = formatRupiah(nilaiMin) + ' – ' + formatRupiah(nilaiMax);
+        };
+
+        minimum.addEventListener('input', () => perbarui(minimum));
+        maksimum.addEventListener('input', () => perbarui(maksimum));
+        perbarui(null);
+    });
+
+    /* ---------- Bagikan detail ruangan ---------- */
+    document.querySelectorAll('[data-share-room]').forEach((tombol) => {
+        tombol.addEventListener('click', async () => {
+            const judul = document.querySelector('.room-page-header h1')?.textContent?.trim() || document.title;
+            const data = { title: judul, url: window.location.href };
+
+            try {
+                if (navigator.share) {
+                    await navigator.share(data);
+                } else if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(data.url);
+                }
+            } catch (galat) {
+                // Dialog berbagi dapat ditutup pengguna; tidak perlu mengubah halaman.
+            }
+        });
+    });
+
     /* ---------- Pratinjau harga berdasarkan durasi ---------- */
     document.querySelectorAll('[data-duration-options]').forEach((opsi) => {
         const harga = document.querySelector('[data-price-display]');

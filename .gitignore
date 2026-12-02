@@ -1,5 +1,6 @@
 # Kredensial database tidak boleh ikut dibagikan.
 config/config.php
+.env.podman
 
 # Unggahan pengguna
 uploads/*
@@ -7,3 +8,4 @@ uploads/*
 
 # Berkas sementara
 *.log
+AGENTS.md

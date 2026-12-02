@@ -31,7 +31,9 @@ function nav_public(string $aktif = 'beranda'): string
 
     $html .= '</div>';
 
-    if ($masuk) {
+    if ($aktif === 'katalog') {
+        $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url($masuk ? 'dashboard' : 'login')) . '">Akun Saya</a>';
+    } elseif ($masuk) {
         $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url('dashboard')) . '">Dashboard</a>';
     } else {
         $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url('register')) . '">Daftar</a>';

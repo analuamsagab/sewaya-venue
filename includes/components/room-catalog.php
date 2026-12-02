@@ -113,7 +113,8 @@ function kartu_ruangan(array $ruangan): string
     ) . '</p>';
     $html .= '<div class="catalog-card__bottom"><div><span class="catalog-card__price-label">'
         . 'Mulai dari</span><strong class="catalog-card__price">'
-        . e(rupiah($ruangan['harga_per_jam'] ?? 0)) . '</strong></div>';
+        . e(rupiah($ruangan['harga_per_jam'] ?? 0)) . '</strong>'
+        . '<span class="catalog-card__price-unit">/jam</span></div>';
     $html .= '<a class="catalog-card__link" href="' . e(url('ruangan', ['id' => $id])) . '">'
         . 'Lihat detail ' . ikon('arrow-right', 'icon icon--sm') . '</a></div>';
     $html .= '</div></article>';
@@ -126,19 +127,23 @@ function form_cari_ruangan(array $kategori, array $nilai = [], string $kelas = '
     $q = (string) ($nilai['q'] ?? '');
     $kategoriTerpilih = (string) ($nilai['kategori'] ?? '');
     $tanggal = (string) ($nilai['tanggal'] ?? '');
+    $modeKatalog = str_contains($kelas, 'room-search--catalog');
 
     ob_start();
     ?>
     <form class="searchbar room-search<?= $kelas !== '' ? ' ' . e($kelas) : '' ?>"
           action="/" method="get" role="search">
         <input type="hidden" name="page" value="katalog">
+        <?php if ($modeKatalog): ?>
+            <input type="hidden" name="f" value="1">
+        <?php endif; ?>
         <div class="searchbar__field">
             <label class="searchbar__label" for="cari-ruangan">Nama ruangan</label>
             <input class="searchbar__control" id="cari-ruangan" name="q" type="search"
                    value="<?= e($q) ?>" placeholder="Cari nama ruangan">
         </div>
         <div class="searchbar__field">
-            <label class="searchbar__label" for="kategori-ruangan">Kategori ruangan</label>
+            <label class="searchbar__label" for="kategori-ruangan"><?= $modeKatalog ? 'Jenis acara' : 'Kategori ruangan' ?></label>
             <div class="searchbar__select">
                 <select class="searchbar__control" id="kategori-ruangan" name="kategori">
                     <option value="">Semua kategori</option>
@@ -157,7 +162,7 @@ function form_cari_ruangan(array $kategori, array $nilai = [], string $kelas = '
                    value="<?= e($tanggal) ?>">
         </div>
         <button class="searchbar__button" type="submit">
-            <?= ikon('search', 'icon icon--sm') ?><span>Cari ruangan</span>
+            <?= ikon($modeKatalog ? 'arrow-right' : 'search', 'icon icon--sm') ?><span>Cari ruangan</span>
         </button>
     </form>
     <?php

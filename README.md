@@ -66,10 +66,10 @@ docker compose exec db mysql -u root -pPassword_anda velora < database/002_katal
 Ikuti langkah pada link dibawah ini untuk melakukan konfigurasi SMTP Relay atau mengikuti file example yang sudah disiapkan
 
 Dokumentasi SMTP Relay :
-[Dokumentasi SMTP](./Dokum/Panduan-Setup-SMTP-Relay.md)
+(./Dokum/Panduan-Setup-SMTP-Relay.md)
 
 File .env SMTP Relay :
-[File env SMTP Relay](./config/creds-example.env)
+(./config/creds-example.env)
 
 ## Penutup
 Made With Passion by Kelompok 5

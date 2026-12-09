@@ -119,12 +119,8 @@ switch ($aksi) {
             throw $e;
         }
 
-        $hasil = auth_login($email, $password, false);
-        if (!$hasil['ok']) {
-            json_ok(['redirect' => url('login')], 'Pendaftaran berhasil. Silakan masuk.');
-        }
-
-        json_ok(['redirect' => url('dashboard')], 'Pendaftaran berhasil. Selamat datang!');
+        flash_set('success', 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.');
+        json_ok(['redirect' => url('login')], 'Pendaftaran berhasil. Silakan masuk.');
 
         // no break
     case 'lupa-sandi':
@@ -134,12 +130,25 @@ switch ($aksi) {
             json_error('Format email tidak valid.', ['email' => 'Format email tidak valid.']);
         }
 
+        $smtpAktif = (bool) config('smtp.enabled', false);
+        $modeDemo = (bool) config('app.debug', false);
+        if (!$smtpAktif && !$modeDemo) {
+            json_error('Layanan reset kata sandi belum tersedia. Hubungi pengelola.', [], 503);
+        }
+        if ($smtpAktif) {
+            try {
+                url_absolut('sandi-baru');
+            } catch (Throwable) {
+                json_error('Konfigurasi tautan reset belum lengkap. Hubungi pengelola.', [], 503);
+            }
+        }
+
         $stmt = db()->prepare("SELECT id_user FROM users WHERE email = ? AND status = 'aktif' LIMIT 1");
         $stmt->execute([$email]);
         $ada = (bool) $stmt->fetch();
 
         $data = ['reset_url' => null];
-
+        $tokenUntukEmail = null;
         if ($ada) {
             $token = bin2hex(random_bytes(32));
             $menit = (int) config('app.reset_token_minutes', 60);
@@ -158,12 +167,41 @@ switch ($aksi) {
                 date('Y-m-d H:i:s', time() + ($menit * 60)),
             ]);
 
-            // Mode demo lokal: tanpa SMTP, tautan dikembalikan ke halaman.
-            // Di server produksi bagian ini harus diganti pengiriman email.
-            $data['reset_url'] = url('sandi-baru', ['token' => $token]);
+            if ($smtpAktif) {
+                $tokenUntukEmail = $token;
+            } elseif ((bool) config('app.debug', false)) {
+                // Mode demo lokal: tanpa SMTP, tautan hanya ditampilkan saat debug aktif.
+                $data['reset_url'] = url('sandi-baru', ['token' => $token]);
+            }
         }
 
-        json_ok($data, 'Kalau email terdaftar, tautan reset sudah dibuat.');
+        $pesan = $smtpAktif
+            ? 'Jika email terdaftar, instruksi reset akan dikirim.'
+            : 'Jika email terdaftar, instruksi reset telah diproses.';
+
+        if ($smtpAktif && $tokenUntukEmail !== null) {
+            $responsSudahDikirim = json_ok_awal($data, $pesan);
+
+            try {
+                kirim_email_reset($email, $tokenUntukEmail);
+            } catch (Throwable $e) {
+                try {
+                    $stmt = db()->prepare(
+                        'UPDATE password_reset SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL'
+                    );
+                    $stmt->execute([hash('sha256', $tokenUntukEmail)]);
+                } catch (Throwable $ePembatalan) {
+                    error_log('[VELORA SMTP] Gagal membatalkan token reset: ' . $ePembatalan->getMessage());
+                }
+                error_log('[VELORA SMTP] Pengiriman tautan reset gagal: ' . $e->getMessage());
+            }
+
+            if ($responsSudahDikirim) {
+                exit;
+            }
+        }
+
+        json_ok($data, $pesan);
 
         // no break
     case 'sandi-baru':

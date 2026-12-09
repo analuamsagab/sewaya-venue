@@ -8,12 +8,12 @@ function nav_public(string $aktif = 'beranda'): string
     $tautan = [
         ['beranda', 'Beranda',  url('beranda'), false],
         ['katalog', 'Katalog',  url('katalog'), false],
-        ['riwayat', 'Riwayat',  null,           true],
+        ['tentang', 'Tentang',  null,           true],
         ['profil',  'Profil',   null,           true],
     ];
 
     $html = '<header class="site-header"><nav class="site-nav" aria-label="Navigasi utama">';
-    $html .= '<a class="brand" href="' . e(url('beranda')) . '">SEWAYA</a>';
+    $html .= '<a class="brand" href="' . e(url('beranda')) . '">' . e(nama_aplikasi()) . '</a>';
     $html .= '<div class="site-nav__links">';
 
     foreach ($tautan as [$kunci, $label, $href, $nonaktif]) {
@@ -31,13 +31,10 @@ function nav_public(string $aktif = 'beranda'): string
 
     $html .= '</div>';
 
-    if ($aktif === 'katalog') {
-        $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url($masuk ? 'dashboard' : 'login')) . '">Akun Saya</a>';
-    } elseif ($masuk) {
-        $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url('dashboard')) . '">Dashboard</a>';
-    } else {
-        $html .= '<a class="btn btn--primary site-nav__cta" href="' . e(url('register')) . '">Daftar</a>';
-    }
+    $labelCta = $masuk ? 'Dashboard' : 'Login';
+    $tujuanCta = url($masuk ? 'dashboard' : 'login');
+    $html .= '<a class="btn btn--primary site-nav__cta" href="' . e($tujuanCta) . '">'
+        . e($labelCta) . '</a>';
 
     return $html . '</nav></header>';
 }

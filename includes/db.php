@@ -18,7 +18,7 @@ function db(): PDO
         'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
         config('db.host', '127.0.0.1'),
         (int) config('db.port', 3306),
-        config('db.name', 'sewaya')
+        config('db.name', 'velora')
     );
 
     $pdo = new PDO($dsn, (string) config('db.user'), (string) config('db.pass'), [

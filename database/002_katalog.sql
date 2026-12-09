@@ -4,10 +4,10 @@
 
 SET time_zone = '+07:00';
 
-DROP PROCEDURE IF EXISTS sewaya_add_column;
+DROP PROCEDURE IF EXISTS velora_add_column;
 
 DELIMITER //
-CREATE PROCEDURE sewaya_add_column(IN tbl VARCHAR(64), IN col VARCHAR(64), IN ddl TEXT)
+CREATE PROCEDURE velora_add_column(IN tbl VARCHAR(64), IN col VARCHAR(64), IN ddl TEXT)
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.COLUMNS
@@ -21,10 +21,10 @@ BEGIN
 END //
 DELIMITER ;
 
-CALL sewaya_add_column('room', 'luas',      'SMALLINT UNSIGNED NULL');
-CALL sewaya_add_column('room', 'fasilitas', 'JSON NULL');
+CALL velora_add_column('room', 'luas',      'SMALLINT UNSIGNED NULL');
+CALL velora_add_column('room', 'fasilitas', 'JSON NULL');
 
-DROP PROCEDURE sewaya_add_column;
+DROP PROCEDURE velora_add_column;
 
 UPDATE room
 SET luas = COALESCE(luas, CASE id_room

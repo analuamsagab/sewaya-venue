@@ -642,3 +642,56 @@
     .page-catalog .catalog-layout--filtered .catalog-grid { grid-template-columns: 1fr; }
     .page-catalog .catalog-help { min-height: 320px; }
 }
+
+/* Navbar publik mengikuti satu pola bersama landing. */
+.page-catalog .site-header {
+    border: 0;
+    border-bottom: 1px solid var(--border-soft);
+    border-radius: 0;
+    background: var(--cream-200);
+}
+
+.page-catalog .site-nav {
+    max-width: var(--content-max);
+    height: 96px;
+    margin: 0 auto;
+    padding: 0 72px;
+}
+
+.page-catalog .site-nav__links { gap: 38px; }
+
+.page-catalog .site-nav__link {
+    font-size: var(--text-md);
+    letter-spacing: 0.08em;
+}
+
+.page-catalog .site-nav__cta {
+    min-width: 188px;
+    height: 48px;
+    margin-left: 34px;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    box-shadow: none;
+    font-size: var(--text-md);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 1180px) {
+    .page-catalog .site-nav { padding-inline: 40px; }
+    .page-catalog .site-nav__links { gap: 24px; }
+}
+
+@media (max-width: 760px) {
+    .page-catalog .site-nav {
+        height: 78px;
+        padding-inline: 20px;
+    }
+
+    .page-catalog .site-nav__links { display: none; }
+
+    .page-catalog .site-nav__cta {
+        min-width: 140px;
+        margin-left: auto;
+    }
+}

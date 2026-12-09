@@ -13,10 +13,10 @@ ALTER TABLE users MODIFY COLUMN email VARCHAR(100) NOT NULL;
 -- Deskripsi ruangan tidak muat di VARCHAR(100).
 ALTER TABLE room MODIFY COLUMN deskripsi TEXT NOT NULL;
 
-DROP PROCEDURE IF EXISTS sewaya_add_column;
+DROP PROCEDURE IF EXISTS velora_add_column;
 
 DELIMITER //
-CREATE PROCEDURE sewaya_add_column(IN tbl VARCHAR(64), IN col VARCHAR(64), IN ddl TEXT)
+CREATE PROCEDURE velora_add_column(IN tbl VARCHAR(64), IN col VARCHAR(64), IN ddl TEXT)
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.COLUMNS
@@ -30,13 +30,13 @@ BEGIN
 END //
 DELIMITER ;
 
-CALL sewaya_add_column('room', 'kategori',      "VARCHAR(50) NOT NULL DEFAULT 'Ruang rapat'");
-CALL sewaya_add_column('room', 'lantai',         "VARCHAR(20) NOT NULL DEFAULT '1'");
-CALL sewaya_add_column('room', 'harga_per_jam',  "DECIMAL(12,2) NOT NULL DEFAULT 0");
-CALL sewaya_add_column('room', 'foto',           "VARCHAR(255) NULL");
-CALL sewaya_add_column('room', 'status',         "VARCHAR(20) NOT NULL DEFAULT 'tersedia'");
+CALL velora_add_column('room', 'kategori',      "VARCHAR(50) NOT NULL DEFAULT 'Ruang rapat'");
+CALL velora_add_column('room', 'lantai',         "VARCHAR(20) NOT NULL DEFAULT '1'");
+CALL velora_add_column('room', 'harga_per_jam',  "DECIMAL(12,2) NOT NULL DEFAULT 0");
+CALL velora_add_column('room', 'foto',           "VARCHAR(255) NULL");
+CALL velora_add_column('room', 'status',         "VARCHAR(20) NOT NULL DEFAULT 'tersedia'");
 
-DROP PROCEDURE sewaya_add_column;
+DROP PROCEDURE velora_add_column;
 
 CREATE TABLE IF NOT EXISTS booking (
     id_booking       BIGINT       NOT NULL AUTO_INCREMENT,

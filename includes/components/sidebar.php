@@ -8,7 +8,7 @@ function sidebar(string $aktif, int $notifikasi = 0): string
 
     $menu = [
         ['dashboard',  'Dashboard',        'layout-grid',   url('dashboard'), false],
-        ['katalog',    'Jelajahi ruangan', 'door-open',    null,             true],
+        ['katalog',    'Jelajahi ruangan', 'door-open',    url('katalog'),   false],
         ['pesanan',    'Pemesanan saya',   'calendar-days', null,             true],
         ['notifikasi', 'Notifikasi',       'bell',         null,             true],
     ];
@@ -16,7 +16,7 @@ function sidebar(string $aktif, int $notifikasi = 0): string
     ob_start();
     ?>
     <aside class="sidebar">
-        <a class="brand sidebar__brand" href="<?= e(url('beranda')) ?>">SEWAYA</a>
+        <a class="brand sidebar__brand" href="<?= e(url('beranda')) ?>"><?= e(nama_aplikasi()) ?></a>
         <p class="sidebar__tagline">Penyewa Venue Terpercaya</p>
         <p class="sidebar__label">Workspace</p>
 

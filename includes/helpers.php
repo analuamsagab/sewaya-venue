@@ -6,10 +6,35 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function nama_aplikasi(): string
+{
+    return (string) config('app.name', 'VELORA');
+}
+
 function url(string $page = 'beranda', array $params = []): string
 {
     $query = array_merge(['page' => $page], $params);
     return '/?' . http_build_query($query);
+}
+
+function url_absolut(string $page, array $params = []): string
+{
+    $dasar = rtrim((string) config('app.url', ''), '/');
+    $bagian = parse_url($dasar);
+
+    if ($dasar === ''
+        || filter_var($dasar, FILTER_VALIDATE_URL) === false
+        || !is_array($bagian)
+        || !in_array(strtolower((string) ($bagian['scheme'] ?? '')), ['http', 'https'], true)
+        || empty($bagian['host'])
+        || isset($bagian['user'])
+        || isset($bagian['pass'])
+        || isset($bagian['query'])
+        || isset($bagian['fragment'])) {
+        throw new RuntimeException('URL aplikasi belum dikonfigurasi dengan benar.');
+    }
+
+    return $dasar . url($page, $params);
 }
 
 function api_auth(string $aksi): string
@@ -20,10 +45,14 @@ function api_auth(string $aksi): string
 function asset(string $path): string
 {
     $relative = ltrim($path, '/');
-    $absolute = APP_ROOT . '/' . $relative;
-    $version  = is_file($absolute) ? filemtime($absolute) : 0;
+    static $versiBerkas = [];
 
-    return '/' . $relative . '?v=' . $version;
+    if (!array_key_exists($relative, $versiBerkas)) {
+        $waktuModifikasi = @filemtime(APP_ROOT . '/' . $relative);
+        $versiBerkas[$relative] = $waktuModifikasi === false ? 0 : $waktuModifikasi;
+    }
+
+    return '/' . $relative . '?v=' . $versiBerkas[$relative];
 }
 
 function redirect(string $page, array $params = []): never
@@ -63,10 +92,45 @@ function tanggal_singkat(string $datetime): string
     return (int) date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts);
 }
 
+/** Format tanggal pemesanan, termasuk rentang multi-hari. */
+function rentang_tanggal(string $mulai, string $selesai): string
+{
+    $waktuMulai = strtotime($mulai);
+    $waktuSelesai = strtotime($selesai);
+
+    if ($waktuMulai === false || $waktuSelesai === false || $waktuSelesai < $waktuMulai) {
+        return '';
+    }
+
+    if (date('Y-m-d', $waktuMulai) === date('Y-m-d', $waktuSelesai)) {
+        return tanggal_singkat($mulai);
+    }
+
+    if (date('Y-m', $waktuMulai) === date('Y-m', $waktuSelesai)) {
+        $bulan = [
+            1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+            'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+        ];
+
+        return date('j', $waktuMulai) . '–' . date('j', $waktuSelesai) . ' '
+            . $bulan[(int) date('n', $waktuMulai)] . ' ' . date('Y', $waktuMulai);
+    }
+
+    return tanggal_singkat($mulai) . ' – ' . tanggal_singkat($selesai);
+}
+
 /** "09.00 – 12.00 WIB" */
 function jam_rentang(string $mulai, string $selesai): string
 {
     return date('H.i', strtotime($mulai)) . ' – ' . date('H.i', strtotime($selesai)) . ' WIB';
+}
+
+/** Format tanggal dan waktu booking untuk daftar maupun ringkasan. */
+function rentang_jadwal(string $mulai, string $selesai): string
+{
+    $tanggal = rentang_tanggal($mulai, $selesai);
+
+    return $tanggal === '' ? '' : $tanggal . ' · ' . jam_rentang($mulai, $selesai);
 }
 
 function waktu_relatif(string $datetime): string

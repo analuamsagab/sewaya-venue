@@ -26,7 +26,7 @@ mb_internal_encoding('UTF-8');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     // "Ingat saya" menyimpan cookie sesi 30 hari, bukan cookie biasa.
-    $ingat = isset($_COOKIE['sewaya_ingat']);
+    $ingat = isset($_COOKIE['velora_ingat']);
     if ($ingat) {
         ini_set('session.gc_maxlifetime', '2592000');
     }
@@ -37,12 +37,13 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
-    session_name('sewaya_session');
+    session_name('velora_session');
     session_start();
 }
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/auth.php';

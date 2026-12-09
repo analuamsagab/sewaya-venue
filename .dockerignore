@@ -1,5 +1,10 @@
 .git
+.gitignore
 .env.podman
+.env.podman.example
 config/config.php
 uploads/*
 !uploads/.gitkeep
+Dokum
+*.md
+scripts

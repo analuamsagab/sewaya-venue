@@ -26,10 +26,12 @@ if (!$ruangan) {
 }
 
 $fasilitas = fasilitas_ruangan($ruangan);
-$hargaPerJam = (int) round((float) $ruangan['harga_per_jam']);
-$hargaHalfDay = $hargaPerJam * 4;
-$hargaFullDay = $hargaPerJam * 8;
 $tersedia = strtolower((string) $ruangan['status']) === 'tersedia';
+$kapasitas = max(1, (int) $ruangan['kapasitas']);
+$kursiSisi = min(2, $kapasitas);
+$kursiSisiAtas = (int) ceil(max(0, $kapasitas - $kursiSisi) / 2);
+$kursiSisiBawah = max(0, $kapasitas - $kursiSisi - $kursiSisiAtas);
+$fotoRuangan = foto_ruangan((string) ($ruangan['foto'] ?? ''));
 $statusKelas = match (strtolower((string) $ruangan['status'])) {
     'tersedia' => 'available',
     'maintenance' => 'maintenance',
@@ -49,12 +51,17 @@ echo nav_public('katalog');
         <?= ikon('chevron-right', 'icon icon--sm') ?>
         <a href="<?= e(url('katalog')) ?>">Katalog ruangan</a>
         <?= ikon('chevron-right', 'icon icon--sm') ?>
-        <span aria-current="page"><?= e((string) $ruangan['nama']) ?></span>
+        <span aria-current="page">Ruang <?= e((string) $ruangan['nama']) ?></span>
     </nav>
 
     <header class="room-page-header">
         <div>
-            <h1><?= e((string) $ruangan['nama']) ?></h1>
+            <h1>Ruang <?= e((string) $ruangan['nama']) ?></h1>
+            <p class="room-page-header__meta">
+                <?= e((string) $ruangan['kategori']) ?>
+                <span aria-hidden="true">&middot;</span>
+                Lantai <?= e((string) $ruangan['lantai']) ?>
+            </p>
         </div>
         <button class="room-share" type="button" data-share-room>
             Bagikan <?= ikon('arrow-up-right', 'icon icon--sm') ?>
@@ -62,12 +69,20 @@ echo nav_public('katalog');
     </header>
 
     <div class="room-gallery">
-        <figure class="room-detail__photo">
-            <img src="<?= e(foto_ruangan((string) ($ruangan['foto'] ?? ''))) ?>"
+        <figure class="room-detail__photo room-detail__photo--main">
+            <img src="<?= e($fotoRuangan) ?>"
                  alt="Ruangan <?= e((string) $ruangan['nama']) ?>">
             <span class="catalog-card__status catalog-card__status--<?= e($statusKelas) ?>">
-                <?= e(label_status_ruangan((string) $ruangan['status'])) ?>
+                <?= e($tersedia ? 'Tersedia untuk disewa' : label_status_ruangan((string) $ruangan['status'])) ?>
             </span>
+            <a class="room-detail__photo-link" href="<?= e($fotoRuangan) ?>" target="_blank"
+               rel="noopener noreferrer">
+                Lihat foto penuh <?= ikon('arrow-up-right', 'icon icon--sm') ?>
+            </a>
+        </figure>
+        <figure class="room-detail__photo room-detail__photo--secondary">
+            <img src="<?= e($fotoRuangan) ?>"
+                 alt="Foto ruangan <?= e((string) $ruangan['nama']) ?>">
         </figure>
     </div>
 
@@ -76,7 +91,7 @@ echo nav_public('katalog');
             <dl class="room-facts">
                 <div>
                     <dt>Kapasitas</dt>
-                    <dd><?= (int) $ruangan['kapasitas'] ?> orang</dd>
+                    <dd>Hingga <?= $kapasitas ?> orang</dd>
                 </div>
                 <?php if (!empty($ruangan['luas'])): ?>
                     <div>
@@ -84,6 +99,10 @@ echo nav_public('katalog');
                         <dd><?= (int) $ruangan['luas'] ?> m²</dd>
                     </div>
                 <?php endif; ?>
+                <div>
+                    <dt>Kategori</dt>
+                    <dd><?= e((string) $ruangan['kategori']) ?></dd>
+                </div>
             </dl>
 
             <section class="room-detail__section">
@@ -103,63 +122,56 @@ echo nav_public('katalog');
                     </ul>
                 <?php endif; ?>
             </section>
+
+            <section class="room-detail__section room-layout-section">
+                <div class="room-layout-section__heading">
+                    <div>
+                        <h2>Tata letak ruangan</h2>
+                        <p>Ilustrasi konfigurasi meja untuk membantu membayangkan ruang.</p>
+                    </div>
+                    <span><?= e((string) $ruangan['kategori']) ?></span>
+                </div>
+                <div class="room-layout" role="img"
+                     aria-label="Ilustrasi tata letak meja rapat untuk kapasitas <?= $kapasitas ?> orang">
+                    <div class="room-layout__window"><span>Jendela</span></div>
+                    <div class="room-layout__plan">
+                        <span class="room-layout__screen">Layar</span>
+                        <div class="room-layout__seats room-layout__seats--top" aria-hidden="true">
+                            <?php for ($kursi = 0; $kursi < $kursiSisiAtas; $kursi++): ?>
+                                <span></span>
+                            <?php endfor; ?>
+                        </div>
+                        <div class="room-layout__middle">
+                            <?php if ($kursiSisi > 0): ?><span class="room-layout__seat-side" aria-hidden="true"></span><?php endif; ?>
+                            <div class="room-layout__table">Meja pertemuan</div>
+                            <?php if ($kursiSisi > 1): ?><span class="room-layout__seat-side" aria-hidden="true"></span><?php endif; ?>
+                        </div>
+                        <div class="room-layout__seats room-layout__seats--bottom" aria-hidden="true">
+                            <?php for ($kursi = 0; $kursi < $kursiSisiBawah; $kursi++): ?>
+                                <span></span>
+                            <?php endfor; ?>
+                        </div>
+                    </div>
+                    <div class="room-layout__door"><span>Pintu</span></div>
+                </div>
+                <p class="room-layout__note">
+                    Ilustrasi umum; denah dan tata letak final mengikuti informasi dari pengelola.
+                </p>
+            </section>
+
+            <aside class="room-detail__reminder">
+                <strong>Sebelum Anda memesan</strong>
+                <p>Harga dan ketersediaan pada halaman ini merupakan pratinjau, bukan konfirmasi pemesanan.</p>
+            </aside>
         </section>
 
         <aside class="room-detail__side">
-            <section class="room-booking-card" aria-label="Harga dan pemesanan ruangan">
-                <p class="room-booking-card__eyebrow">Mulai dari</p>
-                <div class="room-booking-card__price" aria-live="polite">
-                    <strong data-price-display
-                            data-price-hour="<?= e(rupiah($hargaPerJam)) ?>"
-                            data-price-half="<?= e(rupiah($hargaHalfDay)) ?>"
-                            data-price-full="<?= e(rupiah($hargaFullDay)) ?>">
-                        <?= e(rupiah($hargaPerJam)) ?>
-                    </strong>
-                    <span data-price-unit>/jam</span>
-                </div>
-
-                <fieldset class="duration-options" data-duration-options>
-                    <legend>Jenis durasi</legend>
-                    <label class="duration-option" data-duration="per_jam">
-                        <input type="radio" name="durasi-harga" value="per_jam" checked>
-                        <span><strong>Per Jam</strong><small>Sesuai jam sewa</small></span>
-                    </label>
-                    <div class="duration-option duration-option--sessions">
-                        <span class="duration-option__title">Per Sesi</span>
-                        <div class="duration-option__session-list">
-                            <label data-duration="half_day">
-                                <input type="radio" name="durasi-harga" value="half_day">
-                                <span>Half-Day</span>
-                            </label>
-                            <label data-duration="full_day">
-                                <input type="radio" name="durasi-harga" value="full_day">
-                                <span>Full-Day</span>
-                            </label>
-                        </div>
-                    </div>
-                </fieldset>
-
-                <p class="room-booking-card__notice">
-                    Harga Half-Day dan Full-Day adalah pratinjau. Pemesanan belum tersedia.
-                </p>
-
-                <?php if ($tersedia): ?>
-                    <a class="btn btn--primary btn--block" href="<?= e(url('dashboard')) ?>">
-                        Pesan ruangan <?= ikon('arrow-right', 'icon icon--sm') ?>
-                    </a>
-                <?php else: ?>
-                    <span class="btn btn--primary btn--block is-disabled" aria-disabled="true"
-                          data-tooltip="Ruangan belum tersedia untuk dipesan">
-                        Pesan ruangan
-                    </span>
-                <?php endif; ?>
-                <a class="room-booking-card__back" href="<?= e(url('katalog')) ?>">Kembali ke katalog</a>
-            </section>
+            <?= panel_pemesanan_ruangan($ruangan, $tersedia) ?>
 
             <section class="room-contact">
                 <h2>Ada pertanyaan?</h2>
                 <p>Tim kami siap membantu rencana Anda.</p>
-                <a href="tel:+6281234567890">Hubungi SEWAYA <?= ikon('arrow-right', 'icon icon--sm') ?></a>
+                <a href="tel:+6281234567890">Hubungi <?= e(nama_aplikasi()) ?> <?= ikon('arrow-right', 'icon icon--sm') ?></a>
             </section>
         </aside>
     </div>

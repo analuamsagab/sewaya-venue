@@ -11,7 +11,7 @@ function auth_buka(string $kelas = ''): void
 <div class="auth<?= $kelas !== '' ? ' ' . e($kelas) : '' ?>">
     <div class="auth__panel">
         <div class="auth__inner">
-            <a class="brand auth__brand" href="<?= e(url('beranda')) ?>">SEWAYA</a>
+            <a class="brand auth__brand" href="<?= e(url('beranda')) ?>"><?= e(nama_aplikasi()) ?></a>
             <div class="auth__content">
     <?php
 }
@@ -22,7 +22,7 @@ function auth_tutup(): void
             </div>
         </div>
     </div>
-    <div class="auth__media" role="img" aria-label="Lorong venue SEWAYA"></div>
+    <div class="auth__media" role="img" aria-label="Lorong venue <?= e(nama_aplikasi()) ?>"></div>
 </div>
     <?php
 }

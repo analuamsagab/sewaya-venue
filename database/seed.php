@@ -30,9 +30,9 @@ foreach ($roles as [$id, $nama, $permission]) {
 }
 
 $users = [
-    [1, 1, 'Aditya Pratama', 'aditya@sewaya.test', '081234567890', 'aktif'],
-    [2, 2, 'Admin Sewaya', 'admin@sewaya.test', '081234567891', 'aktif'],
-    [3, 3, 'Superadmin Sewaya', 'superadmin@sewaya.test', '081234567892', 'aktif'],
+    [1, 1, 'Aditya Pratama', 'aditya@velora.test', '081234567890', 'aktif'],
+    [2, 2, 'Admin Velora', 'admin@velora.test', '081234567891', 'aktif'],
+    [3, 3, 'Superadmin Velora', 'superadmin@velora.test', '081234567892', 'aktif'],
 ];
 $stmt = $pdo->prepare(
     'INSERT INTO users (id_user, id_role, nama_lengkap, email, no_telp, password, status)
@@ -64,18 +64,18 @@ $hari = static fn (int $offset): string => date('Y-m-d', strtotime(($offset >= 0
 
 $booking = [
     // kode, id_user, id_room, mulai, selesai, peserta, biaya, status, dibuat_detik_lalu
-    ['SW-0261', 1, 1, $hari(1) . ' 09:00:00', $hari(1) . ' 12:00:00', 12, 1530000, 'Disetujui', 600],
-    ['SW-0262', 1, 2, $hari(3) . ' 13:00:00', $hari(3) . ' 17:00:00', 30, 2400000, 'Menunggu', 3600],
-    ['SW-0263', 1, 3, $hari(2) . ' 10:00:00', $hari(2) . ' 12:00:00', 8, 500000, 'Disetujui', 7200],
-    ['SW-0264', 1, 1, $hari(5) . ' 08:00:00', $hari(5) . ' 17:00:00', 10, 3150000, 'Disetujui', 10800],
-    ['SW-0265', 1, 2, $hari(7) . ' 09:00:00', $hari(7) . ' 15:00:00', 24, 3600000, 'Menunggu', 14400],
-    ['SW-0266', 1, 3, $hari(8) . ' 13:00:00', $hari(8) . ' 16:00:00', 6, 750000, 'Disetujui', 18000],
-    ['SW-0267', 1, 1, $hari(10) . ' 09:00:00', $hari(10) . ' 12:00:00', 9, 1050000, 'Disetujui', 21600],
-    ['SW-0268', 1, 2, $hari(13) . ' 08:00:00', $hari(13) . ' 12:00:00', 20, 2400000, 'Ditolak', 25200],
-    ['SW-0269', 1, 3, $hari(15) . ' 10:00:00', $hari(15) . ' 12:00:00', 5, 500000, 'Dibatalkan', 28800],
-    ['SW-0270', 1, 1, $hari(17) . ' 13:00:00', $hari(17) . ' 17:00:00', 11, 1400000, 'Disetujui', 32400],
-    ['SW-0271', 1, 2, $hari(20) . ' 09:00:00', $hari(20) . ' 16:00:00', 28, 4200000, 'Menunggu', 36000],
-    ['SW-0272', 1, 3, $hari(23) . ' 08:00:00', $hari(23) . ' 11:00:00', 7, 750000, 'Disetujui', 39600],
+    ['VL-0261', 1, 1, $hari(1) . ' 09:00:00', $hari(1) . ' 12:00:00', 12, 1530000, 'Disetujui', 600],
+    ['VL-0262', 1, 2, $hari(3) . ' 13:00:00', $hari(3) . ' 17:00:00', 30, 2400000, 'Menunggu', 3600],
+    ['VL-0263', 1, 3, $hari(2) . ' 10:00:00', $hari(2) . ' 12:00:00', 8, 500000, 'Disetujui', 7200],
+    ['VL-0264', 1, 1, $hari(5) . ' 08:00:00', $hari(5) . ' 17:00:00', 10, 3150000, 'Disetujui', 10800],
+    ['VL-0265', 1, 2, $hari(7) . ' 09:00:00', $hari(7) . ' 15:00:00', 24, 3600000, 'Menunggu', 14400],
+    ['VL-0266', 1, 3, $hari(8) . ' 13:00:00', $hari(8) . ' 16:00:00', 6, 750000, 'Disetujui', 18000],
+    ['VL-0267', 1, 1, $hari(10) . ' 09:00:00', $hari(10) . ' 12:00:00', 9, 1050000, 'Disetujui', 21600],
+    ['VL-0268', 1, 2, $hari(13) . ' 08:00:00', $hari(13) . ' 12:00:00', 20, 2400000, 'Ditolak', 25200],
+    ['VL-0269', 1, 3, $hari(15) . ' 10:00:00', $hari(15) . ' 12:00:00', 5, 500000, 'Dibatalkan', 28800],
+    ['VL-0270', 1, 1, $hari(17) . ' 13:00:00', $hari(17) . ' 17:00:00', 11, 1400000, 'Disetujui', 32400],
+    ['VL-0271', 1, 2, $hari(20) . ' 09:00:00', $hari(20) . ' 16:00:00', 28, 4200000, 'Menunggu', 36000],
+    ['VL-0272', 1, 3, $hari(23) . ' 08:00:00', $hari(23) . ' 11:00:00', 7, 750000, 'Disetujui', 39600],
 ];
 
 $stmt = $pdo->prepare(
@@ -101,11 +101,11 @@ foreach ($stmt->fetchAll() as $row) {
 }
 
 $logs = [
-    [$id['SW-0261']['id'], 'Menunggu', 'Disetujui', 'Pemesanan disetujui admin.', 0, 600],
-    [$id['SW-0262']['id'], null, 'Menunggu', 'Pemesanan sedang ditinjau.', 0, 3600],
-    [$id['SW-0263']['id'], 'Menunggu', 'Disetujui', 'Pemesanan disetujui admin.', 0, 7200],
-    [$id['SW-0268']['id'], 'Menunggu', 'Ditolak', 'Jadwal bertabrakan dengan pemesanan lain.', 1, 25200],
-    [$id['SW-0269']['id'], 'Menunggu', 'Dibatalkan', 'Dibatalkan oleh pengguna.', 1, 28800],
+    [$id['VL-0261']['id'], 'Menunggu', 'Disetujui', 'Pemesanan disetujui admin.', 0, 600],
+    [$id['VL-0262']['id'], null, 'Menunggu', 'Pemesanan sedang ditinjau.', 0, 3600],
+    [$id['VL-0263']['id'], 'Menunggu', 'Disetujui', 'Pemesanan disetujui admin.', 0, 7200],
+    [$id['VL-0268']['id'], 'Menunggu', 'Ditolak', 'Jadwal bertabrakan dengan pemesanan lain.', 1, 25200],
+    [$id['VL-0269']['id'], 'Menunggu', 'Dibatalkan', 'Dibatalkan oleh pengguna.', 1, 28800],
 ];
 
 $stmt = $pdo->prepare(

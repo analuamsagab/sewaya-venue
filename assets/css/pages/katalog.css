@@ -587,7 +587,7 @@
     font-weight: 400;
 }
 
-.catalog-help > a {
+.catalog-help > a:not(.btn) {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -597,7 +597,7 @@
     font-weight: 600;
 }
 
-.catalog-help > a:hover {
+.catalog-help > a:not(.btn):hover {
     text-decoration: underline;
     text-underline-offset: 3px;
 }

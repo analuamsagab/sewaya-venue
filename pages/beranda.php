@@ -72,7 +72,7 @@ $kartuLayanan = static function (array $kartu): string {
             <h1 class="hero__title">Temukan ruang<br>untuk cerita Anda.</h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="hero__lead">
-                Selamat datang di SEWAYA. Dari rapat yang menginspirasi hingga
+                Selamat datang di <?= e(nama_aplikasi()) ?>. Dari rapat yang menginspirasi hingga
                 perayaan berkesan, temukan venue pilihan Anda.
             </p>
         </div>
@@ -97,7 +97,7 @@ $kartuLayanan = static function (array $kartu): string {
     <section class="services">
         <div class="wrap">
             <div class="services__head">
-                <p class="services__label">Layanan anggota SEWAYA</p>
+                <p class="services__label">Layanan anggota <?= e(nama_aplikasi()) ?></p>
             </div>
 
             <div class="services__grid">

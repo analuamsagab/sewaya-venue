@@ -33,10 +33,11 @@ $notifikasi = (int) $stmt->fetchColumn();
 
 /* ---------- Pemesanan terdekat yang disetujui ---------- */
 $stmt = $pdo->prepare(
-    "SELECT b.*, r.nama AS nama_room, r.lantai, r.kategori
+    "SELECT b.mulai, b.selesai, b.jumlah_peserta,
+            r.nama AS nama_room, r.lantai, r.kategori
      FROM booking b
      JOIN room r ON r.id_room = b.id_room
-     WHERE b.id_user = ? AND b.status = 'Disetujui' AND b.mulai >= NOW()
+     WHERE b.id_user = ? AND b.status = 'Disetujui' AND b.selesai >= NOW()
      ORDER BY b.mulai ASC LIMIT 1"
 );
 $stmt->execute([$idUser]);
@@ -44,7 +45,8 @@ $terdekat = $stmt->fetch();
 
 if (!$terdekat) {
     $stmt = $pdo->prepare(
-        "SELECT b.*, r.nama AS nama_room, r.lantai, r.kategori
+        "SELECT b.mulai, b.selesai, b.jumlah_peserta,
+                r.nama AS nama_room, r.lantai, r.kategori
          FROM booking b
          JOIN room r ON r.id_room = b.id_room
          WHERE b.id_user = ? AND b.status = 'Disetujui'
@@ -86,27 +88,11 @@ $ruangan = $pdo->query(
      ORDER BY id_room ASC LIMIT 3"
 )->fetchAll();
 
-$judulPembaruan = static function (string $status): string {
-    return match ($status) {
-        'Disetujui'  => 'Pemesanan Anda disetujui',
-        'Menunggu'   => 'Pemesanan sedang ditinjau',
-        'Ditolak'    => 'Pemesanan Anda ditolak',
-        'Dibatalkan' => 'Pemesanan dibatalkan',
-        default      => 'Status pemesanan diperbarui',
-    };
-};
-
 $taglineRuangan = [
     'Arunika'  => 'Rapat strategi, ruang lebih inspiratif.',
     'Nawasena' => 'Workshop besar, ide yang lebih luas.',
     'Aksara'   => 'Diskusi intim, gagasan yang tumbuh.',
 ];
-
-$fotoRuangan = static function (?string $berkas): string {
-    $nama = is_string($berkas) && $berkas !== '' ? $berkas : 'room-arunika.jpg';
-
-    return '/assets/img/' . rawurlencode($nama);
-};
 
 halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']);
 ?>
@@ -157,7 +143,7 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                         <div class="feature__bottom">
                             <span class="feature__fact">
                                 <?= ikon('calendar-days', 'icon icon--sm') ?>
-                                <?= e(tanggal_singkat((string) $terdekat['mulai'])) ?>
+                                <?= e(rentang_tanggal((string) $terdekat['mulai'], (string) $terdekat['selesai'])) ?>
                             </span>
                             <span class="feature__fact">
                                 <?= ikon('clock', 'icon icon--sm') ?>
@@ -195,13 +181,13 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                         <?php endif; ?>
 
                         <?php foreach ($pembaruan as $log): ?>
-                            <?php $disetujui = $log['status_baru'] === 'Disetujui'; ?>
+                            <?php $disetujui = in_array($log['status_baru'], ['Disetujui', 'Selesai'], true); ?>
                             <li class="update">
                                 <span class="update__icon<?= $disetujui ? '' : ' update__icon--tunggu' ?>">
                                     <?= ikon($disetujui ? 'check' : 'clock', 'icon icon--sm') ?>
                                 </span>
                                 <div>
-                                    <p class="update__title"><?= e($judulPembaruan((string) $log['status_baru'])) ?></p>
+                                    <p class="update__title"><?= e(judul_pembaruan_pemesanan((string) $log['status_baru'])) ?></p>
                                     <p class="update__meta">
                                         <?= e((string) $log['nama_room']) ?> &middot; <?= e((string) $log['kode']) ?>
                                         &middot; <?= e(waktu_relatif((string) $log['created_at'])) ?>
@@ -251,8 +237,7 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                                         </div>
                                     </td>
                                     <td>
-                                        <?= e(tanggal_singkat((string) $pesanan['mulai'])) ?>
-                                        &middot; <?= e(date('H.i', strtotime((string) $pesanan['mulai']))) ?>&ndash;<?= e(date('H.i', strtotime((string) $pesanan['selesai']))) ?>
+                                        <?= e(rentang_jadwal((string) $pesanan['mulai'], (string) $pesanan['selesai'])) ?>
                                     </td>
                                     <td><?= e(rupiah((string) $pesanan['total_biaya'])) ?></td>
                                     <td><?= pil_status((string) $pesanan['status']) ?></td>
@@ -283,7 +268,7 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                     <?php foreach ($ruangan as $kamar): ?>
                         <article class="room-card">
                             <img class="room-card__photo"
-                                 src="<?= e($fotoRuangan($kamar['foto'] ?? null)) ?>"
+                                 src="<?= e(foto_ruangan(isset($kamar['foto']) ? (string) $kamar['foto'] : null)) ?>"
                                  alt="Ruangan <?= e((string) $kamar['nama']) ?>"
                                  width="154" height="210" loading="lazy">
 

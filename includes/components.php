@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
-foreach (glob(__DIR__ . '/components/*.php') ?: [] as $komponen) {
-    require_once $komponen;
-}
+require_once __DIR__ . '/components/icon.php';
+require_once __DIR__ . '/components/status-pill.php';
+require_once __DIR__ . '/components/stat-card.php';
+require_once __DIR__ . '/components/button.php';
+require_once __DIR__ . '/components/field.php';
+require_once __DIR__ . '/components/auth-shell.php';
+require_once __DIR__ . '/components/nav-public.php';
+require_once __DIR__ . '/components/password-meter.php';
+require_once __DIR__ . '/components/room-catalog.php';
+require_once __DIR__ . '/components/room-detail-booking.php';
+require_once __DIR__ . '/components/sidebar.php';
+require_once __DIR__ . '/components/topbar.php';

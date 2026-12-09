@@ -19,10 +19,10 @@ set -a
 source "$ENV_FILE"
 set +a
 
-SEWAYA_HTTP_PORT="${SEWAYA_HTTP_PORT:-8081}"
-SEWAYA_DB_NAME="${SEWAYA_DB_NAME:-sewaya}"
-SEWAYA_DB_USER="${SEWAYA_DB_USER:-sewaya}"
-SEWAYA_DB_PASSWORD="${SEWAYA_DB_PASSWORD:-sewaya-dev-only}"
+VELORA_HTTP_PORT="${VELORA_HTTP_PORT:-8081}"
+VELORA_DB_NAME="${VELORA_DB_NAME:-sewaya}"
+VELORA_DB_USER="${VELORA_DB_USER:-sewaya}"
+VELORA_DB_PASSWORD="${VELORA_DB_PASSWORD:-sewaya-dev-only}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-sewaya-root-dev-only}"
 
 buat_konfigurasi() {
@@ -35,8 +35,8 @@ tunggu_database() {
     local percobaan
     for percobaan in $(seq 1 60); do
         if podman exec \
-            --env "MYSQL_PWD=$SEWAYA_DB_PASSWORD" \
-            "$DB_CONTAINER" mysql -h127.0.0.1 -u"$SEWAYA_DB_USER" "$SEWAYA_DB_NAME" \
+            --env "MYSQL_PWD=$VELORA_DB_PASSWORD" \
+            "$DB_CONTAINER" mysql -h127.0.0.1 -u"$VELORA_DB_USER" "$VELORA_DB_NAME" \
             --batch --skip-column-names -e 'SELECT COUNT(*) FROM users' >/dev/null 2>&1; then
             return 0
         fi
@@ -49,10 +49,10 @@ tunggu_database() {
 
 mulai() {
     buat_konfigurasi
-    podman build -t "$WEB_IMAGE" -f "$ROOT/Containerfile" "$ROOT"
+    podman build -t "$WEB_IMAGE" -f "$ROOT/Dockerfile" "$ROOT"
 
     if ! podman pod exists "$POD_NAME"; then
-        podman pod create --name "$POD_NAME" -p "0.0.0.0:${SEWAYA_HTTP_PORT}:80"
+        podman pod create --name "$POD_NAME" -p "0.0.0.0:${VELORA_HTTP_PORT}:80"
     else
         podman pod start "$POD_NAME" >/dev/null 2>&1 || true
     fi
@@ -61,9 +61,9 @@ mulai() {
         podman run -d \
             --pod "$POD_NAME" \
             --name "$DB_CONTAINER" \
-            -e "MYSQL_DATABASE=$SEWAYA_DB_NAME" \
-            -e "MYSQL_USER=$SEWAYA_DB_USER" \
-            -e "MYSQL_PASSWORD=$SEWAYA_DB_PASSWORD" \
+            -e "MYSQL_DATABASE=$VELORA_DB_NAME" \
+            -e "MYSQL_USER=$VELORA_DB_USER" \
+            -e "MYSQL_PASSWORD=$VELORA_DB_PASSWORD" \
             -e "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD" \
             -v sewaya-dev-db:/var/lib/mysql \
             -v "$ROOT/database/000_base.sql:/docker-entrypoint-initdb.d/000_base.sql:ro,Z" \
@@ -79,28 +79,28 @@ mulai() {
     podman run -d \
         --pod "$POD_NAME" \
         --name "$WEB_CONTAINER" \
-        -e SEWAYA_DB_HOST=127.0.0.1 \
-        -e SEWAYA_DB_PORT=3306 \
-        -e "SEWAYA_DB_NAME=$SEWAYA_DB_NAME" \
-        -e "SEWAYA_DB_USER=$SEWAYA_DB_USER" \
-        -e "SEWAYA_DB_PASSWORD=$SEWAYA_DB_PASSWORD" \
-        -e SEWAYA_APP_DEBUG=true \
+        -e VELORA_DB_HOST=127.0.0.1 \
+        -e VELORA_DB_PORT=3306 \
+        -e "VELORA_DB_NAME=$VELORA_DB_NAME" \
+        -e "VELORA_DB_USER=$VELORA_DB_USER" \
+        -e "VELORA_DB_PASSWORD=$VELORA_DB_PASSWORD" \
+        -e VELORA_APP_DEBUG=true \
         -v "$ROOT/config/config.php:/var/www/html/config/config.php:ro,Z" \
         -v sewaya-dev-uploads:/var/www/html/uploads:Z,U \
         "$WEB_IMAGE"
 
     local jumlahData
     jumlahData="$(podman exec \
-        --env "MYSQL_PWD=$SEWAYA_DB_PASSWORD" \
-        "$DB_CONTAINER" mysql -h127.0.0.1 -u"$SEWAYA_DB_USER" "$SEWAYA_DB_NAME" \
+        --env "MYSQL_PWD=$VELORA_DB_PASSWORD" \
+        "$DB_CONTAINER" mysql -h127.0.0.1 -u"$VELORA_DB_USER" "$VELORA_DB_NAME" \
         --batch --skip-column-names \
         -e 'SELECT (SELECT COUNT(*) FROM role) + (SELECT COUNT(*) FROM room) + (SELECT COUNT(*) FROM users)')"
     if [[ "$jumlahData" == "0" ]]; then
         podman exec "$WEB_CONTAINER" php database/seed.php
     fi
 
-    printf '\nSEWAYA aktif di http://<alamat-server>:%s/\n' "$SEWAYA_HTTP_PORT"
-    printf 'Lokal: http://localhost:%s/\n' "$SEWAYA_HTTP_PORT"
+    printf '\nVELORA aktif di http://<alamat-server>:%s/\n' "$VELORA_HTTP_PORT"
+    printf 'Lokal: http://localhost:%s/\n' "$VELORA_HTTP_PORT"
 }
 
 case "${1:-up}" in

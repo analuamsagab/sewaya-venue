@@ -50,7 +50,7 @@ function auth_login(string $email, string $password, bool $ingat = false): array
 
     if ($ingat) {
         $_SESSION['remember'] = true;
-        setcookie('sewaya_ingat', '1', [
+        setcookie('velora_ingat', '1', [
             'expires'  => time() + 2592000,
             'path'     => '/',
             'httponly' => true,
@@ -64,7 +64,7 @@ function auth_login(string $email, string $password, bool $ingat = false): array
 function auth_logout(): void
 {
     unset($_SESSION['user'], $_SESSION['last_activity'], $_SESSION['remember']);
-    setcookie('sewaya_ingat', '', [
+    setcookie('velora_ingat', '', [
         'expires'  => time() - 3600,
         'path'     => '/',
         'httponly' => true,

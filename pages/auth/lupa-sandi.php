@@ -7,7 +7,7 @@ halaman_mulai('Lupa Kata Sandi', 'page-auth', ['/assets/css/pages/auth.css']);
 auth_buka('auth--kaps');
 ?>
 
-<?= auth_judul('Lupa Kata Sandi', 'Selamat Datang', 'Masukkan email terdaftar. Kami akan membuat tautan untuk mengatur ulang kata sandi Anda.') ?>
+<?= auth_judul('Lupa Kata Sandi', 'Selamat Datang', 'Masukkan email terdaftar. Kami akan mengirim tautan untuk mengatur ulang kata sandi Anda.') ?>
 
 <form class="auth__form" method="post" action="<?= e(api_auth('lupa-sandi')) ?>" data-ajax novalidate>
     <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">

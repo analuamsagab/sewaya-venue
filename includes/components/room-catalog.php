@@ -176,7 +176,7 @@ function footer_publik(): string
     <footer class="site-footer">
         <div class="site-footer__inner">
             <div>
-                <p class="brand">SEWAYA</p>
+                <p class="brand"><?= e(nama_aplikasi()) ?></p>
                 <p class="site-footer__tagline">Penyewa Venue Terpercaya</p>
                 <p class="site-footer__contact">
                     Hubungi Kami : <a href="tel:+6281234567890">081234567890</a>
@@ -198,7 +198,7 @@ function footer_publik(): string
             </div>
         </div>
 
-        <p class="site-footer__bottom">&copy; <?= date('Y') ?> SEWAYA. Seluruh hak cipta dilindungi.</p>
+        <p class="site-footer__bottom">&copy; <?= date('Y') ?> <?= e(nama_aplikasi()) ?>. Seluruh hak cipta dilindungi.</p>
     </footer>
     <?php
     return (string) ob_get_clean();

@@ -1,0 +1,71 @@
+name: velora-web-fe
+
+services:
+  web:
+    build: .
+    image: velora-web
+    container_name: velora-web
+    ports:
+      - "80:80"
+    networks:
+      - velora-network
+    environment:
+      # Diarahkan ke container db velora
+      VELORA_DB_HOST: ${VELORA_DB_HOST}
+      VELORA_DB_PORT: ${VELORA_DB_PORT}
+      VELORA_DB_NAME: ${VELORA_DB_NAME}
+      VELORA_DB_USER: ${VELORA_DB_USER}
+      VELORA_DB_PASSWORD: ${VELORA_DB_PASSWORD}
+      VELORA_APP_DEBUG: false
+
+      # Creds SMTP Relay
+      VELORA_APP_URL: ${VELORA_APP_URL}
+      VELORA_SMTP_ENABLED: ${VELORA_SMTP_ENABLED}
+      VELORA_SMTP_HOST: ${VELORA_SMTP_HOST}
+      VELORA_SMTP_PORT: ${VELORA_SMTP_PORT}
+      VELORA_SMTP_ENCRYPTION: ${VELORA_SMTP_ENCRYPTION}
+      VELORA_SMTP_USERNAME: ${VELORA_SMTP_USERNAME}
+      VELORA_SMTP_PASSWORD: ${VELORA_SMTP_PASSWORD}
+      VELORA_SMTP_FROM_EMAIL: ${VELORA_SMTP_FROM_EMAIL}
+      VELORA_SMTP_FROM_NAME: ${VELORA_SMTP_FROM_NAME}
+      VELORA_SMTP_TIMEOUT: ${VELORA_SMTP_TIMEOUT}
+      VELORA_SMTP_VERIFY_PEER: ${VELORA_SMTP_VERIFY_PEER}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # Directory Upload
+    volumes:
+      - uploads:/var/www/html/uploads
+
+  db:
+    image: mysql:latest
+    container_name: db-velora
+    ports:
+      - "3306:3306"
+    networks:
+      - velora-network
+    environment:
+      MYSQL_ROOT_PASSWORD: ${VELORA_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${VELORA_DB_NAME}
+      MYSQL_USER: ${VELORA_DB_USER}
+      MYSQL_PASSWORD: ${VELORA_DB_PASSWORD}
+
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${VELORA_DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+# Membuat volume untuk menyimpan data db
+volumes:
+  uploads:
+  db_data:
+
+# Declare external network
+networks:
+  velora-network:
+    external: true

@@ -488,7 +488,7 @@ echo nav_public('katalog');
         <?php if (!$filterPanel): ?>
             <div class="catalog-bottomline">
                 <p>Menampilkan <?= $jumlahCocok ?> dari <?= $jumlahSemua ?> ruangan</p>
-                <a href="tel:+6281234567890">Butuh rekomendasi?&nbsp; Hubungi tim SEWAYA <?= ikon('arrow-right', 'icon icon--sm') ?></a>
+                <a href="tel:+6281234567890">Butuh rekomendasi?&nbsp; Hubungi tim <?= e(nama_aplikasi()) ?> <?= ikon('arrow-right', 'icon icon--sm') ?></a>
             </div>
         <?php endif; ?>
     </section>

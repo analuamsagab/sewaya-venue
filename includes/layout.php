@@ -17,7 +17,7 @@ function halaman_mulai(string $judul, string $kelasBody = '', array $stylesheet 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-    <title><?= e($judul) ?> &middot; SEWAYA</title>
+    <title><?= e($judul) ?> &middot; <?= e(nama_aplikasi()) ?></title>
     <?php foreach ($stylesheet as $berkas): ?>
     <link rel="stylesheet" href="<?= e(asset($berkas)) ?>">
     <?php endforeach; ?>

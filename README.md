@@ -7,26 +7,6 @@ Velora adalah aplikasi reservasi venue untuk proyek akhir semester. Aplikasi dib
 - JSON
 - AJAX
 
-## Menjalankan aplikasi dengan Podman (development)
-
-Alur ini untuk development/demo, bukan konfigurasi produksi. Jalankan dari root repository. Podman CLI dipakai langsung; `podman compose` tidak diperlukan.
-
-```bash
-bash scripts/podman-dev.sh up
-```
-
-Web tersedia di `http://<alamat-server>:8081/` (lokal: `http://localhost:8081/`). Jika tidak bisa diakses dari jaringan, izinkan port 8081 pada firewall server.
-
-Perintah lain:
-
-```bash
-bash scripts/podman-dev.sh logs
-bash scripts/podman-dev.sh down
-bash scripts/podman-dev.sh seed  # menghapus dan mengisi ulang semua data demo
-```
-
-Database MySQL hanya tersedia di dalam Podman pod dan datanya disimpan pada named volume. Jangan gunakan kredensial contoh dari `.env.podman` untuk produksi. `config/config.php` dibuat lokal dari `config/config.example.php` dan tidak boleh dikomit.
-
 ## Menjalankan aplikasi dengan Docker (development)
 
 Prasyarat: Docker Desktop/Engine aktif dan external network `velora-network` tersedia. Compose menjalankan aplikasi web dan database MySQL `velora` dengan named volume `db_data`.
@@ -34,7 +14,7 @@ Prasyarat: Docker Desktop/Engine aktif dan external network `velora-network` ter
 Jalankan web dan database:
 
 ```bash
-docker compose up --build -d
+docker compose up --env-file .env --build -d
 ```
 
 Web tersedia di `http://localhost/`. Data database tersimpan di volume `db_data`; volume `uploads` menyimpan file unggahan.
@@ -49,13 +29,19 @@ docker compose down
 
 ## Menjalankan app dengan docker dan SMTP Relay
 
-Untuk memasang SMTP di dalam velora, gunakan file environment variable yang sudah tersedia di dalam folder config/. copy file `creds-example.env` menjadi `creds.env` dan masukkan beberapa variable yang dibutuhkan. Untuk menjalankan docker compose dengan menggunakan smtp relay jalankan dengan perintah berikut :
+Untuk memasang SMTP di dalam VELORA, gunakan file environment variable yang sudah tersedia di dalam folder config/. copy file `creds-example.env` menjadi `creds.env` dan masukkan beberapa variable yang dibutuhkan. copy `.env-example` menjadi `.env` untuk memasukkan beberapa environment variable yang akan digunakan sebagai koneksi database  Untuk menjalankan docker compose dengan menggunakan smtp relay jalankan dengan perintah berikut :
 
-```bash
-docker compose --env-file config/creds.env --build -d
+Windows
+```powershell
+docker compose --env-file "config/creds.env" --env-file ".env" --build -d
 ```
 
-Pastikan anda sudah generate app password pada akun email anda. kami sarankan menggunakan akun email dengan domain korporat.
+Linux
+```bash
+docker compose --env-file config/creds.env --env-file .env --build -d
+```
+
+Pastikan anda sudah generate app password pada akun email anda. kami sarankan menggunakan akun email dengan domain korporat untuk menghindari terdeteksi sebagai spam.
 
 ### SMTP untuk reset kata sandi
 
@@ -68,9 +54,22 @@ Jika database lama belum berisi tabel, impor `database/000_base.sql`, `database/
 ```bash
 docker compose exec web php database/seed.php
 ```
+Jika belum ada tabel dan database yang dibutuhkan import terlebih dahulu file `.sql` ke dalam database `velora` ikuti langkah berikut untuk memasukkan tabel ke dalam database
+
+```bash
+docker compose exec db mysql -u root -pPassword_anda velora < database/000_base.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/001_init.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/002_katalog.sql
+```
 
 ## Dokumentasi Lengkap SMTP Relay
+Ikuti langkah pada link dibawah ini untuk melakukan konfigurasi SMTP Relay atau mengikuti file example yang sudah disiapkan
+
+Dokumentasi SMTP Relay :
 [Dokumentasi SMTP](./Dokum/Panduan-Setup-SMTP-Relay.md)
+
+File .env SMTP Relay :
+[File env SMTP Relay](./config/creds-example.env)
 
 ## Penutup
 Made With Passion by Kelompok 5

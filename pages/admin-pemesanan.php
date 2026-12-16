@@ -51,6 +51,16 @@ if ($cari !== '') {
     $pola = '%' . $cari . '%';
     array_push($parameter, $pola, $pola, $pola);
 }
+$dariDasar =
+    ' FROM booking b
+     JOIN users u ON u.id_user = b.id_user
+     JOIN room r ON r.id_room = b.id_room
+      LEFT JOIN booking_payment p ON p.id_booking = b.id_booking';
+$whereSql = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+$stmt = $pdo->prepare('SELECT COUNT(*) ' . $dariDasar . $whereSql);
+$stmt->execute($parameter);
+$jumlah = (int) $stmt->fetchColumn();
+$pagination = pagination_state($jumlah);
 $sql =
     'SELECT b.id_booking, b.kode, b.id_room, b.mulai, b.selesai, b.jumlah_peserta,
             b.total_biaya, b.perlu_penawaran, b.status, b.jenis_durasi,
@@ -61,11 +71,11 @@ $sql =
      JOIN users u ON u.id_user = b.id_user
      JOIN room r ON r.id_room = b.id_room
       LEFT JOIN booking_payment p ON p.id_booking = b.id_booking
-      LEFT JOIN booking_ticket t ON t.id_booking = b.id_booking';
-if ($where !== []) {
-    $sql .= ' WHERE ' . implode(' AND ', $where);
+      LEFT JOIN booking_ticket t ON t.id_booking = b.id_booking' . $whereSql
+    . ' ORDER BY b.created_at DESC, b.id_booking DESC';
+if ($pagination['batas'] !== null) {
+    $sql .= ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset'];
 }
-$sql .= ' ORDER BY b.created_at DESC, b.id_booking DESC LIMIT 100';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($parameter);
 $daftar = $stmt->fetchAll();
@@ -137,7 +147,7 @@ halaman_mulai(
                 <div class="admin-booking-panel__heading">
                     <div>
                         <h2 id="admin-bookings-title">Permintaan pemesanan</h2>
-                        <p><?= count($daftar) ?> hasil<?= count($daftar) === 100 ? ' · tampilkan 100 terbaru' : '' ?></p>
+                        <p><?= $jumlah ?> hasil</p>
                     </div>
                 </div>
                 <div class="admin-tabs" role="list" aria-label="Filter status pemesanan">
@@ -233,6 +243,10 @@ halaman_mulai(
                             </tbody>
                         </table>
                     </div>
+                    <?= pagination_render($pagination, 'admin-pemesanan', [
+                        'tab' => $tab === '' ? null : $tab,
+                        'cari' => $cari === '' ? null : $cari,
+                    ]) ?>
                 <?php endif; ?>
             </section>
         </main>

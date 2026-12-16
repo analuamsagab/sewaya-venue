@@ -53,15 +53,6 @@ $stmt = $pdo->prepare(
 $stmt->execute([$idUser]);
 $menungguBayarCount = (int) $stmt->fetchColumn();
 
-/* ---------- Notifikasi belum dibaca ---------- */
-$stmt = $pdo->prepare(
-    'SELECT COUNT(*) FROM booking_status_log l
-     JOIN booking b ON b.id_booking = l.id_booking
-     WHERE b.id_user = ? AND l.dibaca = 0'
-);
-$stmt->execute([$idUser]);
-$notifikasi = (int) $stmt->fetchColumn();
-
 /* ---------- Pemesanan terdekat yang disetujui ---------- */
 $stmt = $pdo->prepare(
     "SELECT b.id_booking, b.mulai, b.selesai, b.jumlah_peserta,
@@ -145,10 +136,10 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css',
 ?>
 
 <div class="app">
-    <?= sidebar('dashboard', $notifikasi) ?>
+    <?= sidebar('dashboard') ?>
 
     <div class="app__main">
-        <?= topbar('Dashboard', $notifikasi) ?>
+        <?= topbar('Dashboard') ?>
 
         <main class="content">
             <div class="content__head">

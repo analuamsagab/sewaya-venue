@@ -1649,17 +1649,6 @@
     line-height: 1.45;
 }
 
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
 @media (max-width: 1180px) {
     .page-room-detail .room-detail-wrap {
         padding-inline: 40px;
@@ -2186,7 +2175,8 @@
 }
 
 .page-room-detail .duration-option--sessions .duration-option__session-types span {
-    min-height: 22px;
+    min-height: 39px;
+    padding: 7px 10px;
     border-radius: var(--r-xs);
     background: var(--cream-100);
     color: var(--brown-500);

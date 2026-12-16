@@ -11,8 +11,6 @@ if (!in_array($status, $statusValid, true)) {
     $status = 'semua';
 }
 $cari = is_string($_GET['cari'] ?? null) ? mb_substr(trim((string) $_GET['cari']), 0, 100) : '';
-$halaman = filter_var($_GET['halaman'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
-$batas = 30;
 
 $ringkasan = $pdo->query(
     "SELECT COUNT(*) AS semua,
@@ -56,20 +54,16 @@ $where = $kondisi === [] ? '' : ' WHERE ' . implode(' AND ', $kondisi);
 $stmt = $pdo->prepare('SELECT COUNT(*) FROM room' . $where);
 $stmt->execute($parameter);
 $jumlah = (int) $stmt->fetchColumn();
-$jumlahHalaman = max(1, (int) ceil($jumlah / $batas));
-$halaman = min($halaman, $jumlahHalaman);
-$offset = ($halaman - 1) * $batas;
+$pagination = pagination_state($jumlah);
+$sqlBatas = $pagination['batas'] !== null
+    ? ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset']
+    : '';
 $stmt = $pdo->prepare(
     'SELECT id_room, nama, kategori, kapasitas, harga_per_jam, harga_per_hari,
             tata_letak, foto, status, aktif, spesifikasi_terverifikasi, fasilitas
-     FROM room' . $where . ' ORDER BY aktif DESC, nama ASC, id_room ASC LIMIT ? OFFSET ?'
+     FROM room' . $where . ' ORDER BY aktif DESC, nama ASC, id_room ASC' . $sqlBatas
 );
-foreach ($parameter as $index => $nilai) {
-    $stmt->bindValue($index + 1, $nilai, PDO::PARAM_STR);
-}
-$stmt->bindValue(count($parameter) + 1, $batas, PDO::PARAM_INT);
-$stmt->bindValue(count($parameter) + 2, $offset, PDO::PARAM_INT);
-$stmt->execute();
+$stmt->execute($parameter);
 $ruangan = $stmt->fetchAll();
 
 $tabUrl = static fn (string $nilai): string => url('admin-ruangan', array_filter([
@@ -174,16 +168,10 @@ halaman_mulai('Pengelolaan Data Ruangan', 'page-admin-rooms', ['/assets/css/page
                             </tbody>
                         </table>
                     </div>
-                    <div class="admin-room-table-footer">
-                        <span>Menampilkan <?= count($ruangan) ?> dari <?= $jumlah ?> ruangan</span>
-                        <?php if ($jumlahHalaman > 1): ?>
-                            <nav class="admin-room-pagination" aria-label="Halaman daftar ruangan">
-                                <?php if ($halaman > 1): ?><a href="<?= e(url('admin-ruangan', array_filter(['status' => $status === 'semua' ? null : $status, 'cari' => $cari === '' ? null : $cari, 'halaman' => $halaman - 1]))) ?>">Sebelumnya</a><?php endif; ?>
-                                <span>Halaman <?= $halaman ?> dari <?= $jumlahHalaman ?></span>
-                                <?php if ($halaman < $jumlahHalaman): ?><a href="<?= e(url('admin-ruangan', array_filter(['status' => $status === 'semua' ? null : $status, 'cari' => $cari === '' ? null : $cari, 'halaman' => $halaman + 1]))) ?>">Berikutnya</a><?php endif; ?>
-                            </nav>
-                        <?php endif; ?>
-                    </div>
+                    <?= pagination_render($pagination, 'admin-ruangan', [
+                        'status' => $status === 'semua' ? null : $status,
+                        'cari' => $cari === '' ? null : $cari,
+                    ]) ?>
                 <?php endif; ?>
             </section>
 

@@ -107,6 +107,42 @@ $kartuLayanan = static function (array $kartu): string {
             </div>
         </div>
     </section>
+
+    <section class="about" id="tentang" aria-labelledby="tentang-title">
+        <div class="wrap about__inner">
+            <div class="about__intro">
+                <p class="about__eyebrow">Tentang <?= e(nama_aplikasi()) ?></p>
+                <h2 class="about__title" id="tentang-title">Lebih mudah menemukan ruang untuk setiap momen.</h2>
+                <p class="about__lead">
+                    <?= e(nama_aplikasi()) ?> adalah layanan pemesanan ruang dan venue yang membantu Anda
+                    menemukan tempat sesuai kebutuhan acara, dari rapat kecil hingga perayaan bersama orang terdekat.
+                </p>
+                <p class="about__text">
+                    Melalui satu tempat, Anda dapat melihat pilihan ruangan beserta kapasitas, fasilitas, dan
+                    kisaran harganya, mengajukan jadwal pemakaian, lalu memantau proses persetujuan hingga
+                    pembayaran. Tim pengelola juga dapat mengatur ketersediaan ruangan dan mendampingi
+                    setiap pemesanan agar pengalaman Anda berjalan lancar.
+                </p>
+            </div>
+            <div class="about__points">
+                <article class="about__point">
+                    <span class="about__num">01</span>
+                    <h3>Pilihan yang jelas</h3>
+                    <p>Bandingkan ruangan berdasarkan kapasitas, fasilitas, tata letak, dan harga sebelum memesan.</p>
+                </article>
+                <article class="about__point">
+                    <span class="about__num">02</span>
+                    <h3>Proses yang terarah</h3>
+                    <p>Ajukan jadwal, ikuti status pemesanan, dan selesaikan pembayaran tanpa langkah yang membingungkan.</p>
+                </article>
+                <article class="about__point">
+                    <span class="about__num">03</span>
+                    <h3>Dikelola dengan baik</h3>
+                    <p>Pengelola membantu memeriksa jadwal, menjaga ketersediaan ruangan, dan menangani kebutuhan acara Anda.</p>
+                </article>
+            </div>
+        </div>
+    </section>
 </main>
 
 <?= footer_publik() ?>

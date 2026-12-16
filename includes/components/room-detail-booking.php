@@ -160,18 +160,18 @@ function panel_pemesanan_ruangan(array $ruangan, bool $tersedia, array $draf = [
 
             <label class="booking-field" for="booking-end-date" data-multi-day-field hidden>
                 <span>Tanggal akhir sewa</span>
-                <input id="booking-end-date" type="date" value="<?= e($tanggalSelesai) ?>"
+                <input id="booking-end-date" type="date" value="<?= e($tanggalSelesai) ?>" data-error-name="tanggal_akhir"
                        min="<?= e($tanggalMin) ?>" max="<?= e($tanggalMaks) ?>" data-booking-end-date>
             </label>
 
             <div class="booking-time-fields" data-hourly-fields>
                 <label class="booking-field" for="booking-start-time">
                     <span>Mulai</span>
-                    <input id="booking-start-time" type="time" value="<?= e((string) ($draf['mulai'] ?? '09:00')) ?>" data-booking-start-time>
+                    <input id="booking-start-time" type="time" value="<?= e((string) ($draf['mulai'] ?? '09:00')) ?>" data-error-name="mulai" data-booking-start-time>
                 </label>
                 <label class="booking-field" for="booking-end-time">
                     <span>Selesai</span>
-                    <input id="booking-end-time" type="time" value="<?= e((string) ($draf['selesai'] ?? '12:00')) ?>" data-booking-end-time>
+                    <input id="booking-end-time" type="time" value="<?= e((string) ($draf['selesai'] ?? '12:00')) ?>" data-error-name="selesai" data-booking-end-time>
                 </label>
             </div>
 
@@ -248,6 +248,7 @@ function panel_pemesanan_ruangan(array $ruangan, bool $tersedia, array $draf = [
                 <?php endif; ?>
             </section>
         </div>
+        <small class="booking-field__error form-field-error" data-form-error-target="opsi_pemesanan" aria-live="polite" hidden></small>
 
         <div class="room-booking-totals" aria-live="polite">
             <div>

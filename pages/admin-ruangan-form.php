@@ -107,6 +107,7 @@ halaman_mulai(
                             <small>JPG, PNG, atau WebP · maksimal 2 MB per foto</small>
                             <input id="room-photo-input" type="file" name="foto[]" accept="image/jpeg,image/png,image/webp" multiple<?= $ruangan === null ? ' required' : '' ?>>
                         </label>
+                        <div class="upload-preview upload-preview--grid" data-room-photo-preview hidden></div>
                         <?php if ($ruangan !== null): ?>
                             <label class="admin-room-check admin-room-check--inline"><input type="checkbox" name="foto_ganti_utama" value="1"> Jadikan foto pertama yang diunggah sebagai foto utama</label>
                             <p class="admin-room-hint">Foto lama yang berasal dari aset sistem tetap disimpan; foto unggahan yang dihapus hanya dibersihkan bila berkasnya dikelola oleh aplikasi.</p>

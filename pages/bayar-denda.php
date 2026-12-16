@@ -45,6 +45,18 @@ if ($gambar === null) {
     $gambar = pembayaran_qris_gambar_url($qris['gambar']);
 }
 
+$qrSvg = null;
+if ($bisaSimulasi) {
+    try {
+        $qrSvg = velora_qr_svg(
+            url_absolut('bayar-denda', ['q' => $token]),
+            'Kode QR pembayaran denda ' . nama_aplikasi()
+        );
+    } catch (Throwable $e) {
+        error_log('[VELORA FINE QRIS] Gagal membuat gambar QR: ' . $e->getMessage());
+    }
+}
+
 halaman_mulai('Pembayaran Denda', 'page-qris-simulation', ['/assets/css/pages/pemesanan.css', '/assets/css/pages/pelaporan.css']);
 ?>
 <main class="simulation-page">
@@ -88,10 +100,15 @@ halaman_mulai('Pembayaran Denda', 'page-qris-simulation', ['/assets/css/pages/pe
                 <span class="simulation-result__icon simulation-result__icon--pending"><?= ikon('qr-code', 'icon') ?></span>
                 <p class="booking-panel__eyebrow">PEMBAYARAN DENDA</p>
                 <h1 id="simulation-title">Pindai QRIS VELORA</h1>
-                <p>Pembayaran denda terpisah dari tagihan pemesanan. Gunakan aplikasi pembayaran untuk memindai kode di bawah.</p>
+                <p>Pembayaran denda terpisah dari tagihan pemesanan. Pindai kode QR di bawah dengan ponsel, lalu tekan tombol simulasi pada halaman yang terbuka.</p>
             </div>
 
-            <?php if ($gambar !== null): ?>
+            <?php if ($qrSvg !== null): ?>
+                <div class="qris-code" role="img" aria-label="Kode QR pembayaran denda <?= e((string) $denda['nama_merchant']) ?>">
+                    <?= $qrSvg ?>
+                </div>
+                <p class="qris-merchant"><?= e((string) $denda['nama_merchant']) ?></p>
+            <?php elseif ($gambar !== null): ?>
                 <div class="qris-code qris-code--image">
                     <img src="<?= e($gambar) ?>" alt="Kode QRIS pembayaran denda">
                 </div>
@@ -99,8 +116,8 @@ halaman_mulai('Pembayaran Denda', 'page-qris-simulation', ['/assets/css/pages/pe
             <?php else: ?>
                 <div class="qris-placeholder">
                     <span class="qris-placeholder__icon"><?= ikon('qr-code', 'icon') ?></span>
-                    <h3>Gambar QRIS belum diatur</h3>
-                    <p>Admin belum mengunggah gambar QRIS. Untuk demonstrasi, gunakan tombol simulasi di bawah.</p>
+                    <h3>Kode QR belum dapat ditampilkan</h3>
+                    <p>Muat ulang halaman beberapa saat lagi. Untuk demonstrasi, gunakan tombol simulasi di bawah.</p>
                 </div>
             <?php endif; ?>
 

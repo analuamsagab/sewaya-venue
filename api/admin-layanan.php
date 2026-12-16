@@ -28,8 +28,9 @@ if (!is_admin_role()) {
 }
 
 $aksi = is_string($_GET['action'] ?? null) ? (string) $_GET['action'] : '';
-$teks = static fn (string $kunci): string => is_string($_POST[$kunci] ?? null)
-    ? trim((string) $_POST[$kunci])
+$input = json_input();
+$teks = static fn (string $kunci): string => is_string($input[$kunci] ?? null)
+    ? trim((string) $input[$kunci])
     : '';
 $uang = static function (string $nilai): ?string {
     if (preg_match('/\A\d{1,10}(?:\.\d{1,2})?\z/', $nilai) !== 1) {
@@ -46,17 +47,17 @@ $integer = static fn (string $nilai, int $min, int $max): int|false => filter_va
 );
 
 if ($aksi === 'addon-simpan') {
-    $idAddon = array_key_exists('id_addon', $_POST) ? pemesanan_integer($_POST['id_addon']) : null;
+    $idAddon = array_key_exists('id_addon', $input) ? pemesanan_integer($input['id_addon']) : null;
     $nama = $teks('nama');
     $kategori = $teks('kategori');
     $deskripsi = $teks('deskripsi');
     $satuan = $teks('satuan');
     $satuanStok = $teks('satuan_stok');
     $harga = $uang($teks('harga_satuan'));
-    $stokTakTerbatasRaw = $_POST['stok_tak_terbatas'] ?? '0';
+    $stokTakTerbatasRaw = $input['stok_tak_terbatas'] ?? '0';
     $stokTakTerbatas = is_string($stokTakTerbatasRaw) && $stokTakTerbatasRaw === '1';
     $stok = $stokTakTerbatas ? 0 : $integer($teks('stok_total'), 0, 1000000);
-    $tersediaRaw = $_POST['tersedia'] ?? null;
+    $tersediaRaw = $input['tersedia'] ?? null;
     $tersedia = is_string($tersediaRaw) && $tersediaRaw === '1';
     $errors = [];
 
@@ -187,7 +188,7 @@ if ($aksi === 'addon-simpan') {
 }
 
 if ($aksi === 'paket-simpan') {
-    $idPaket = array_key_exists('id_package', $_POST) ? pemesanan_integer($_POST['id_package']) : null;
+    $idPaket = array_key_exists('id_package', $input) ? pemesanan_integer($input['id_package']) : null;
     $nama = $teks('nama');
     $kategori = $teks('kategori');
     $menu = $teks('menu');
@@ -195,7 +196,7 @@ if ($aksi === 'paket-simpan') {
     $hargaRaw = $teks('harga_per_porsi');
     $harga = $hargaRaw === '' ? null : $uang($hargaRaw);
     $minimum = $integer($teks('minimum_porsi'), 1, 100000);
-    $aktifRaw = $_POST['aktif'] ?? null;
+    $aktifRaw = $input['aktif'] ?? null;
     $aktif = is_string($aktifRaw) && $aktifRaw === '1';
     $errors = [];
 
@@ -311,13 +312,13 @@ if ($aksi === 'paket-simpan') {
 }
 
 if (in_array($aksi, ['addon-aktifkan', 'addon-nonaktifkan'], true)) {
-    $idAddon = pemesanan_integer($_POST['id_addon'] ?? null);
+    $idAddon = pemesanan_integer($input['id_addon'] ?? null);
     $catatan = $teks('catatan');
     if ($idAddon === false || mb_strlen($catatan) > 255) {
         json_error('Data aktivasi add-on tidak valid.', ['catatan' => 'Catatan maksimal 255 karakter.']);
     }
     if ($aksi === 'addon-aktifkan') {
-        $takTerbatasRaw = $_POST['stok_tak_terbatas'] ?? '0';
+        $takTerbatasRaw = $input['stok_tak_terbatas'] ?? '0';
         $takTerbatas = is_string($takTerbatasRaw) && $takTerbatasRaw === '1';
         $stok = $takTerbatas ? 0 : $integer($teks('stok_total'), 0, 1000000);
         if ($stok === false) {
@@ -367,7 +368,7 @@ if (in_array($aksi, ['addon-aktifkan', 'addon-nonaktifkan'], true)) {
 }
 
 if (in_array($aksi, ['paket-aktifkan', 'paket-nonaktifkan'], true)) {
-    $idPaket = pemesanan_integer($_POST['id_package'] ?? null);
+    $idPaket = pemesanan_integer($input['id_package'] ?? null);
     $catatan = $teks('catatan');
     if ($idPaket === false || mb_strlen($catatan) > 255) {
         json_error('Data status paket tidak valid.', ['catatan' => 'Catatan maksimal 255 karakter.']);
@@ -404,7 +405,7 @@ if (in_array($aksi, ['paket-aktifkan', 'paket-nonaktifkan'], true)) {
 }
 
 if ($aksi === 'vendor-simpan') {
-    $diizinkanRaw = $_POST['diizinkan'] ?? null;
+    $diizinkanRaw = $input['diizinkan'] ?? null;
     $diizinkan = is_string($diizinkanRaw) && $diizinkanRaw === '1';
     $loading = $teks('jam_loading');
     $bongkar = $teks('jam_bongkar');

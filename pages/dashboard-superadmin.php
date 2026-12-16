@@ -120,6 +120,7 @@ halaman_mulai(
     'page-dashboard page-role-dashboard page-superadmin-dashboard',
     [
         '/assets/css/pages/dashboard.css',
+        '/assets/css/pages/pelaporan.css',
         '/assets/css/pages/admin-pemesanan.css',
         '/assets/css/pages/dashboard-role.css',
         '/assets/css/pages/admin-evaluasi.css',

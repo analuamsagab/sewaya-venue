@@ -29,27 +29,62 @@ function halaman_mulai(string $judul, string $kelasBody = '', array $stylesheet 
 function halaman_selesai(): void
 {
     ?>
+    <div class="toast-region" data-toast-region aria-live="polite" aria-atomic="false">
+        <?= toast_render() ?>
+    </div>
     <script src="<?= e(asset('/assets/js/app.js')) ?>"></script>
 </body>
 </html>
     <?php
 }
 
-function flash_render(): string
+function toast_queue(string $varian, string $pesan): void
 {
-    $peta = [
-        'success' => 'alert--success',
-        'error'   => 'alert--error',
-        'info'    => 'alert--info',
+    $GLOBALS['velora_toast_queue'][] = [
+        'variant' => in_array($varian, ['success', 'error', 'info'], true) ? $varian : 'info',
+        'message' => $pesan,
     ];
+}
 
-    $html = '';
-    foreach ($peta as $kunci => $kelas) {
+function toast_render(): string
+{
+    foreach (['success', 'error', 'info'] as $kunci) {
         $pesan = flash_get($kunci);
         if ($pesan !== null) {
-            $html .= '<div class="alert ' . $kelas . '">' . e($pesan) . '</div>';
+            toast_queue($kunci, $pesan);
         }
     }
 
+    $antrean = $GLOBALS['velora_toast_queue'] ?? [];
+    $GLOBALS['velora_toast_queue'] = [];
+    $html = '';
+
+    foreach ($antrean as $toast) {
+        $varian = (string) ($toast['variant'] ?? 'info');
+        $ikon = match ($varian) {
+            'success' => 'check',
+            'error' => 'circle-alert',
+            default => 'info',
+        };
+        $html .= '<div class="toast toast--' . e($varian) . '" role="status" data-toast>';
+        $html .= '<span class="toast__icon">' . ikon($ikon, 'icon icon--sm') . '</span>';
+        $html .= '<p class="toast__message">' . e((string) ($toast['message'] ?? '')) . '</p>';
+        $html .= '<button class="toast__close" type="button" aria-label="Tutup notifikasi" data-toast-close>'
+            . ikon('x', 'icon icon--sm') . '</button>';
+        $html .= '</div>';
+    }
+
     return $html;
+}
+
+function flash_render(): string
+{
+    foreach (['success', 'error', 'info'] as $kunci) {
+        $pesan = flash_get($kunci);
+        if ($pesan !== null) {
+            toast_queue($kunci, $pesan);
+        }
+    }
+
+    return '';
 }

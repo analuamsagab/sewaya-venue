@@ -52,7 +52,7 @@ halaman_mulai(
                     <form class="ticket-manual-form" data-ticket-scan-form action="/api/tiket.php?action=scan" method="post">
                         <label class="booking-field" for="ticket-token">
                             <span>Atau masukkan kode tiket</span>
-                            <input id="ticket-token" name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="57" placeholder="VELORA:TICKET:…">
+                            <input id="ticket-token" name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="57" pattern="(?:VELORA:TICKET:)?[A-Za-z0-9_-]{43}" data-required-error="Masukkan atau scan kode QR tiket terlebih dahulu." data-pattern-error="Format kode tidak sesuai. Scan QR tiket atau masukkan token 43 karakter." placeholder="VELORA:TICKET:…">
                         </label>
                         <button class="btn btn--primary" type="submit">Validasi tiket</button>
                     </form>

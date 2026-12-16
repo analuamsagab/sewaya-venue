@@ -18,7 +18,16 @@ $status = is_string($_GET['status'] ?? null) ? (string) $_GET['status'] : '';
 if (!in_array($status, ['', 'aktif', 'nonaktif'], true)) {
     $status = '';
 }
-$daftarAkun = superadmin_daftar_akun($pdo, $cari, $idRole, $status);
+$jumlahAkun = superadmin_jumlah_akun($pdo, $cari, $idRole, $status);
+$pagination = pagination_state($jumlahAkun);
+$daftarAkun = superadmin_daftar_akun(
+    $pdo,
+    $cari,
+    $idRole,
+    $status,
+    $pagination['batas'],
+    $pagination['offset']
+);
 
 halaman_mulai(
     'Pengelolaan Akun',
@@ -94,7 +103,7 @@ halaman_mulai(
                         <h2>Daftar Akun</h2>
                         <p>Hanya akun User dan Admin yang dapat dikelola dari halaman ini.</p>
                     </div>
-                    <span class="report-list-count">Menampilkan <?= count($daftarAkun) ?> akun</span>
+                    <span class="report-list-count">Menampilkan <?= count($daftarAkun) ?> dari <?= $jumlahAkun ?> akun</span>
                 </div>
 
                 <form class="sa-filter" method="get" action="/">
@@ -180,6 +189,11 @@ halaman_mulai(
                         </table>
                     </div>
                 <?php endif; ?>
+                <?= pagination_render($pagination, 'superadmin-akun', [
+                    'cari' => $cari === '' ? null : $cari,
+                    'role' => $idRole > 0 ? $idRole : null,
+                    'status' => $status === '' ? null : $status,
+                ]) ?>
             </section>
         </main>
     </div>

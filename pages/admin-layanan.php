@@ -8,8 +8,6 @@ $pdo = db();
 $jenis = is_string($_GET['jenis'] ?? null) && $_GET['jenis'] === 'konsumsi' ? 'konsumsi' : 'addon';
 $cari = is_string($_GET['cari'] ?? null) ? mb_substr(trim((string) $_GET['cari']), 0, 100) : '';
 $filter = is_string($_GET['status'] ?? null) ? (string) $_GET['status'] : 'semua';
-$halaman = filter_var($_GET['halaman'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
-$batas = 30;
 $parameter = [];
 $kondisi = [];
 
@@ -42,12 +40,14 @@ if ($jenis === 'addon') {
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM service_addon' . $where);
     $stmt->execute($parameter);
     $jumlah = (int) $stmt->fetchColumn();
-    $jumlahHalaman = max(1, (int) ceil($jumlah / $batas));
-    $halaman = min($halaman, $jumlahHalaman);
+    $pagination = pagination_state($jumlah);
+    $sqlBatas = $pagination['batas'] !== null
+        ? ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset']
+        : '';
     $stmt = $pdo->prepare(
         'SELECT id_addon, nama, kategori, deskripsi, harga_satuan, satuan, satuan_stok,
                 stok_total, stok_tak_terbatas, tersedia, aktif, konflik_data, perlu_verifikasi
-         FROM service_addon' . $where . ' ORDER BY nama ASC LIMIT ' . $batas . ' OFFSET ' . (($halaman - 1) * $batas)
+         FROM service_addon' . $where . ' ORDER BY nama ASC' . $sqlBatas
     );
     $stmt->execute($parameter);
     $items = $stmt->fetchAll();
@@ -77,11 +77,13 @@ if ($jenis === 'addon') {
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM consumption_package' . $where);
     $stmt->execute($parameter);
     $jumlah = (int) $stmt->fetchColumn();
-    $jumlahHalaman = max(1, (int) ceil($jumlah / $batas));
-    $halaman = min($halaman, $jumlahHalaman);
+    $pagination = pagination_state($jumlah);
+    $sqlBatas = $pagination['batas'] !== null
+        ? ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset']
+        : '';
     $stmt = $pdo->prepare(
         'SELECT id_package, nama, kategori, menu, catatan, harga_per_porsi, minimum_porsi, aktif
-         FROM consumption_package' . $where . ' ORDER BY nama ASC LIMIT ' . $batas . ' OFFSET ' . (($halaman - 1) * $batas)
+         FROM consumption_package' . $where . ' ORDER BY nama ASC' . $sqlBatas
     );
     $stmt->execute($parameter);
     $items = $stmt->fetchAll();
@@ -176,7 +178,7 @@ halaman_mulai('Pengelolaan Layanan', 'page-admin-services', ['/assets/css/pages/
                         <?= e($label) ?> <span><?= (int) ($ringkasan[$kunciHitung] ?? 0) ?></span>
                     </a>
                 <?php endforeach; ?>
-                <p>Menampilkan <?= $jumlah ?> <?= $jenis === 'addon' ? 'fasilitas tambahan' : 'paket konsumsi' ?></p>
+                <p>Total <?= $jumlah ?> <?= $jenis === 'addon' ? 'fasilitas tambahan' : 'paket konsumsi' ?></p>
             </nav>
 
             <form class="admin-service-search" method="get" action="/">
@@ -232,15 +234,11 @@ halaman_mulai('Pengelolaan Layanan', 'page-admin-services', ['/assets/css/pages/
                         <?php endforeach; ?></tbody>
                     </table></div>
                 <?php endif; ?>
-                <?php if ($jumlah > $batas): ?>
-                    <footer class="admin-service-table-footer">
-                        <span>Halaman <?= $halaman ?> dari <?= $jumlahHalaman ?></span>
-                        <nav class="admin-service-pagination" aria-label="Navigasi halaman">
-                            <?php if ($halaman > 1): ?><a href="<?= e(url('admin-layanan', ['jenis' => $jenis, 'status' => $filter, 'cari' => $cari !== '' ? $cari : null, 'halaman' => $halaman - 1])) ?>">Sebelumnya</a><?php endif; ?>
-                            <?php if ($halaman < $jumlahHalaman): ?><a href="<?= e(url('admin-layanan', ['jenis' => $jenis, 'status' => $filter, 'cari' => $cari !== '' ? $cari : null, 'halaman' => $halaman + 1])) ?>">Berikutnya</a><?php endif; ?>
-                        </nav>
-                    </footer>
-                <?php endif; ?>
+                <?= pagination_render($pagination, 'admin-layanan', [
+                    'jenis' => $jenis,
+                    'status' => $filter === 'semua' ? null : $filter,
+                    'cari' => $cari === '' ? null : $cari,
+                ]) ?>
             </div>
             <p class="admin-service-footnote">Data yang sudah digunakan dalam pemesanan tidak dihapus permanen. Perubahan harga dan stok hanya berlaku pada pemesanan baru; data snapshot pesanan lama tetap tersimpan.</p>
         </main>

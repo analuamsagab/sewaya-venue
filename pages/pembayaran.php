@@ -80,11 +80,6 @@ if ($pembayaran['status'] === 'Lunas') {
     redirect('detail-pemesanan', ['id' => (int) $idBooking]);
 }
 
-$qrisGambar = pembayaran_qris_gambar_url($pembayaran['gambar_qris_snapshot'] ?? null);
-if ($qrisGambar === null) {
-    $pengaturanQris = pembayaran_qris_pengaturan($pdo);
-    $qrisGambar = pembayaran_qris_gambar_url($pengaturanQris['gambar']);
-}
 $namaMerchant = trim((string) ($pembayaran['nama_merchant'] ?? ''));
 if ($namaMerchant === '') {
     $namaMerchant = 'VELORA Demo';
@@ -92,6 +87,33 @@ if ($namaMerchant === '') {
 
 $deadlineUnix = strtotime((string) $pembayaran['batas_bayar']);
 $statusPembayaran = (string) $pembayaran['status'];
+
+$tokenQr = null;
+$tokenSesi = $_SESSION['qris_tokens'][(int) $pembayaran['id_payment']] ?? null;
+if (is_string($tokenSesi)
+    && preg_match('/^[A-Za-z0-9_-]{43}$/', $tokenSesi) === 1
+    && $statusPembayaran === 'Menunggu Pembayaran'
+    && $pembayaran['token_used_at'] === null
+    && !empty($pembayaran['token_hash'])
+    && hash_equals((string) $pembayaran['token_hash'], pemesanan_hash_token($tokenSesi))
+    && !empty($pembayaran['token_expires_at'])
+    && strtotime((string) $pembayaran['token_expires_at']) > time()) {
+    $tokenQr = $tokenSesi;
+}
+
+$qrSvg = null;
+$qrGalat = null;
+if ($tokenQr !== null) {
+    try {
+        $qrSvg = velora_qr_svg(
+            url_absolut('simulasi-qris', ['q' => $tokenQr]),
+            'Kode QR pembayaran QRIS ' . $namaMerchant
+        );
+    } catch (Throwable $e) {
+        error_log('[VELORA QRIS] Gagal membuat gambar QR: ' . $e->getMessage());
+        $qrGalat = 'Kode QR belum dapat ditampilkan karena tautan publik aplikasi belum dikonfigurasi. Hubungi pengelola.';
+    }
+}
 
 halaman_mulai('Pembayaran QRIS', 'page-payment', ['/assets/css/pages/pemesanan.css']);
 ?>
@@ -106,7 +128,7 @@ halaman_mulai('Pembayaran QRIS', 'page-payment', ['/assets/css/pages/pemesanan.c
     <section class="payment-page__intro">
         <p class="booking-panel__eyebrow">PEMBAYARAN SIMULASI</p>
         <h1>Pembayaran QRIS</h1>
-        <p>Pindai gambar QRIS merchant, lalu gunakan tombol simulasi di bawah. Tidak ada uang yang dipindahkan.</p>
+        <p>Pindai kode QRIS di bawah dengan ponsel, lalu tekan tombol simulasi pada halaman yang terbuka. Tidak ada uang yang dipindahkan.</p>
     </section>
 
     <div class="payment-grid" data-payment-poll
@@ -121,26 +143,55 @@ halaman_mulai('Pembayaran QRIS', 'page-payment', ['/assets/css/pages/pemesanan.c
                 <span data-payment-status-pill><?= pil_status_pembayaran($statusPembayaran) ?></span>
             </div>
 
-            <?php if ($qrisGambar !== null): ?>
-                <div class="qris-code qris-code--image" aria-label="Gambar QRIS merchant <?= e($namaMerchant) ?>">
-                    <img src="<?= e($qrisGambar) ?>" alt="Gambar QRIS <?= e($namaMerchant) ?>">
+            <?php if ($qrSvg !== null): ?>
+                <div data-payment-qr-view>
+                    <div class="qris-code" role="img" aria-label="Kode QR pembayaran QRIS <?= e($namaMerchant) ?>">
+                        <?= $qrSvg ?>
+                    </div>
+                    <p class="qris-merchant"><?= e($namaMerchant) ?></p>
+                    <p class="qris-amount"><?= e(rupiah((string) $pembayaran['nominal'])) ?></p>
+                    <p class="payment-note payment-note--scan">Pindai kode QR ini dengan kamera ponsel Anda, lalu tekan tombol <strong>Simulasikan Pembayaran</strong> pada halaman yang terbuka.</p>
+                    <a class="payment-simulation-link" href="<?= e(url('simulasi-qris', ['q' => $tokenQr])) ?>">
+                        <?= ikon('arrow-up-right', 'icon icon--sm') ?> Buka halaman simulasi di perangkat ini
+                    </a>
                 </div>
-                <p class="qris-merchant"><?= e($namaMerchant) ?></p>
-                <p class="qris-amount"><?= e(rupiah((string) $pembayaran['nominal'])) ?></p>
             <?php else: ?>
                 <div class="qris-placeholder">
                     <span class="qris-placeholder__icon"><?= ikon('qr-code', 'icon') ?></span>
-                    <h3>Gambar QRIS belum tersedia</h3>
-                    <p>Admin belum mengunggah gambar QRIS merchant. Hubungi pengelola untuk melengkapi pengaturan.</p>
+                    <?php if ($qrGalat !== null): ?>
+                        <h3>Kode QR belum dapat ditampilkan</h3>
+                        <p><?= e($qrGalat) ?></p>
+                        <?php if ($tokenQr !== null): ?>
+                            <a class="payment-simulation-link" href="<?= e(url('simulasi-qris', ['q' => $tokenQr])) ?>">
+                                <?= ikon('arrow-up-right', 'icon icon--sm') ?> Buka halaman simulasi di perangkat ini
+                            </a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <h3>Kode QRIS belum dibuat</h3>
+                        <p>Buat kode QR simulasi untuk menampilkan QRIS pembayaran. Kode berlaku sampai batas waktu pembayaran.</p>
+                    <?php endif; ?>
                 </div>
+                <?php if ($qrGalat === null): ?>
+                    <form method="post" action="/api/pemesanan.php?action=mulai-bayar" data-ajax data-payment-start-form>
+                        <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="id_booking" value="<?= (int) $booking['id_booking'] ?>">
+                        <div class="alert" data-form-alert hidden></div>
+                        <button class="btn btn--primary btn--block" type="submit">Tampilkan Kode QRIS</button>
+                    </form>
+                <?php endif; ?>
             <?php endif; ?>
 
-            <form method="post" action="/api/pemesanan.php?action=mulai-bayar" data-ajax data-payment-start-form>
-                <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
-                <input type="hidden" name="id_booking" value="<?= (int) $booking['id_booking'] ?>">
-                <div class="alert" data-form-alert hidden></div>
-                <button class="btn btn--primary btn--block" type="submit">Lanjut ke Simulasi Pembayaran</button>
-            </form>
+            <div class="payment-success" data-payment-success hidden>
+                <div class="simulation-result simulation-result--success">
+                    <span class="simulation-result__icon"><?= ikon('circle-check', 'icon') ?></span>
+                    <p class="booking-panel__eyebrow">PEMBAYARAN QRIS</p>
+                    <h1>Pembayaran Berhasil</h1>
+                    <p>Pemesanan <strong>#<?= e((string) $booking['kode']) ?></strong> sudah Lunas. Tiket masuk dapat dilihat pada halaman detail pemesanan.</p>
+                </div>
+                <div class="simulation-actions">
+                    <a class="btn btn--primary btn--block" href="<?= e(url('detail-pemesanan', ['id' => (int) $booking['id_booking']])) ?>">Kembali ke detail pemesanan</a>
+                </div>
+            </div>
 
             <div class="payment-countdown">
                 <span><?= ikon('clock', 'icon icon--sm') ?> Sisa waktu pembayaran</span>
@@ -148,7 +199,7 @@ halaman_mulai('Pembayaran QRIS', 'page-payment', ['/assets/css/pages/pemesanan.c
                 <small>Batas <?= e(tanggal_indonesia((string) $pembayaran['batas_bayar'])) ?>, <?= e(date('H.i', $deadlineUnix)) ?> WIB</small>
             </div>
             <p class="payment-note" data-payment-notice>
-                Gambar QRIS hanya ilustrasi merchant. Tombol simulasi bukan transaksi nyata dan tidak memindahkan uang; status pembayaran berubah menjadi Lunas setelah dikonfirmasi.
+                Kode QRIS ini hanya untuk simulasi dan tidak memindahkan uang; status pembayaran berubah menjadi Lunas setelah simulasi dikonfirmasi.
             </p>
         </section>
 

@@ -100,13 +100,15 @@ function kartu_ruangan(array $ruangan): string
     }
 
     $status = (string) ($ruangan['status'] ?? '');
-    $statusKelas = match (strtolower($status)) {
+    $statusNormal = strtolower(trim($status));
+    $statusKelas = match ($statusNormal) {
         'tersedia' => 'available',
         'maintenance' => 'maintenance',
         default => 'unavailable',
     };
 
-    $html = '<article class="catalog-card">';
+    $kelasKartu = 'catalog-card' . ($statusNormal === 'maintenance' ? ' catalog-card--maintenance' : '');
+    $html = '<article class="' . e($kelasKartu) . '">';
     $html .= '<a class="catalog-card__media" href="' . e(url('ruangan', ['id' => $id])) . '"'
         . ' aria-label="Lihat detail ' . e($nama) . '">';
     $html .= '<img src="' . e(foto_ruangan((string) ($ruangan['foto'] ?? ''))) . '"'

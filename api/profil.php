@@ -192,7 +192,7 @@ switch ($aksi) {
             json_error('Pengelolaan foto profil hanya tersedia untuk User.', [], 403);
         }
         if (!isset($_FILES['foto']) || !is_array($_FILES['foto'])) {
-            json_error('Pilih foto yang akan diunggah.');
+            json_error('Pilih foto yang akan diunggah.', ['foto' => 'Pilih foto profil terlebih dahulu.']);
         }
 
         $hasilUpload = simpan_gambar(
@@ -201,7 +201,8 @@ switch ($aksi) {
             ['image/jpeg' => 'jpg', 'image/png' => 'png']
         );
         if (empty($hasilUpload['ok']) || !is_string($hasilUpload['path'] ?? null)) {
-            json_error((string) ($hasilUpload['message'] ?? 'Foto gagal diunggah.'), [], 422);
+            $pesanUpload = (string) ($hasilUpload['message'] ?? 'Foto gagal diunggah.');
+            json_error($pesanUpload, ['foto' => $pesanUpload], 422);
         }
         $fotoBaru = $hasilUpload['path'];
         $fotoLama = null;

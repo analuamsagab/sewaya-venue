@@ -33,12 +33,10 @@ try {
     $errors['umum'] = 'Ringkasan pemesanan belum dapat dimuat. Coba muat ulang halaman.';
 }
 
-$notifikasi = 0;
-
 halaman_mulai('Konfirmasi pemesanan', 'page-dashboard page-booking-confirmation', ['/assets/css/pages/dashboard.css', '/assets/css/pages/pemesanan.css']);
 ?>
 <div class="app">
-    <?= sidebar('katalog', $notifikasi) ?>
+    <?= sidebar('katalog') ?>
     <div class="app__main">
         <?= topbar('Konfirmasi pemesanan') ?>
         <main class="content">

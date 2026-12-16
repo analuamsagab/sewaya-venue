@@ -5,7 +5,7 @@ admin_pemesanan_minta_admin();
 header('Cache-Control: no-store, private');
 
 $pdo = db();
-$stmt = $pdo->query(
+$sqlRiwayatDasar =
     "SELECT riwayat.waktu, riwayat.id_booking, riwayat.kode, riwayat.nama_ruangan, riwayat.keputusan,
             riwayat.aktor, riwayat.catatan, riwayat.jenis
      FROM (
@@ -27,11 +27,14 @@ $stmt = $pdo->query(
         JOIN booking b ON b.id_booking = p.id_booking
         JOIN room r ON r.id_room = b.id_room
         LEFT JOIN users aktor ON aktor.id_user = l.id_pelaku
-     ) riwayat
-     ORDER BY riwayat.waktu DESC, riwayat.urutan DESC
-     LIMIT 200"
-);
-$riwayat = $stmt->fetchAll();
+     ) riwayat";
+$jumlah = (int) $pdo->query('SELECT COUNT(*) FROM (' . $sqlRiwayatDasar . ') hitung')->fetchColumn();
+$pagination = pagination_state($jumlah);
+$sqlRiwayat = $sqlRiwayatDasar . ' ORDER BY riwayat.waktu DESC, riwayat.urutan DESC';
+if ($pagination['batas'] !== null) {
+    $sqlRiwayat .= ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset'];
+}
+$riwayat = $pdo->query($sqlRiwayat)->fetchAll();
 
 $notifikasi = 0;
 halaman_mulai(
@@ -98,7 +101,7 @@ halaman_mulai(
                             </tbody>
                         </table>
                     </div>
-                    <?php if (count($riwayat) === 200): ?><p class="admin-history-limit">Menampilkan 200 catatan terbaru.</p><?php endif; ?>
+                    <?= pagination_render($pagination, 'admin-riwayat-persetujuan') ?>
                 <?php endif; ?>
             </section>
         </main>

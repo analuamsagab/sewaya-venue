@@ -137,12 +137,11 @@ $bisaBatalkan = $booking['status'] === 'Menunggu'
     || ($booking['status'] === 'Disetujui'
         && $booking['status_pembayaran'] !== 'Lunas'
         && strtotime((string) $booking['mulai']) >= strtotime('tomorrow 00:00:00'));
-$notifikasi = 0;
 
 halaman_mulai('Detail pemesanan ' . (string) $booking['kode'], 'page-dashboard page-booking-detail', ['/assets/css/pages/dashboard.css', '/assets/css/pages/pemesanan.css', '/assets/css/pages/ticket.css', '/assets/css/pages/rating.css']);
 ?>
 <div class="app">
-    <?= sidebar('pesanan', $notifikasi) ?>
+    <?= sidebar('pesanan') ?>
     <div class="app__main">
         <?= topbar('Detail pemesanan') ?>
         <main class="content">

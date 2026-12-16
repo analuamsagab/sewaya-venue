@@ -6,16 +6,18 @@ header('Cache-Control: no-store, private');
 
 $pdo = db();
 $jumlah = (int) $pdo->query('SELECT COUNT(*) FROM rating')->fetchColumn();
-$daftar = $pdo->query(
-    'SELECT x.id_rating, x.nilai, x.ulasan, x.created_at,
+$pagination = pagination_state($jumlah);
+$sql = 'SELECT x.id_rating, x.nilai, x.ulasan, x.created_at,
             u.nama_lengkap, b.kode AS kode_booking, r.nama AS nama_ruangan
      FROM rating x
      JOIN users u ON u.id_user = x.id_user
      JOIN booking b ON b.id_booking = x.id_booking
      JOIN room r ON r.id_room = x.id_room
-     ORDER BY x.created_at DESC, x.id_rating DESC
-     LIMIT 200'
-)->fetchAll();
+     ORDER BY x.created_at DESC, x.id_rating DESC';
+if ($pagination['batas'] !== null) {
+    $sql .= ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset'];
+}
+$daftar = $pdo->query($sql)->fetchAll();
 
 halaman_mulai(
     'Riwayat Penilaian',
@@ -58,7 +60,7 @@ halaman_mulai(
 
             <div class="eval-section-head">
                 <div><h2>Daftar Penilaian</h2><p><?= $jumlah ?> penilaian dari pemesanan Selesai, diurutkan dari yang terbaru.</p></div>
-                <span class="report-list-count">Menampilkan <?= count($daftar) ?> ulasan</span>
+                <span class="report-list-count"><?= $jumlah ?> ulasan</span>
             </div>
 
             <section class="eval-panel eval-table-panel">
@@ -82,6 +84,7 @@ halaman_mulai(
                             </tbody>
                         </table>
                     </div>
+                    <?= pagination_render($pagination, 'admin-rating-riwayat') ?>
                 <?php endif; ?>
             </section>
         </main>

@@ -77,18 +77,18 @@ function admin_ruangan_foto_hapus_aman(string $path): bool
 }
 
 /** @return list<array<string, mixed>> */
-function admin_ruangan_jadwal_terdampak(PDO $pdo, int $idRoom, int $limit = 12): array
+function admin_ruangan_jadwal_terdampak(PDO $pdo, int $idRoom, ?int $limit = 12, int $offset = 0): array
 {
-    $limit = max(1, min(50, $limit));
-    $stmt = $pdo->prepare(
-        "SELECT b.id_booking, b.kode, b.keperluan, b.mulai, b.selesai,
+    $sql = "SELECT b.id_booking, b.kode, b.keperluan, b.mulai, b.selesai,
                 u.nama_lengkap AS nama_pemesan
          FROM booking b
          JOIN users u ON u.id_user = b.id_user
          WHERE b.id_room = ? AND b.status = 'Disetujui' AND b.selesai > NOW()
-         ORDER BY b.mulai ASC
-         LIMIT {$limit}"
-    );
+         ORDER BY b.mulai ASC";
+    if ($limit !== null) {
+        $sql .= ' LIMIT ' . max(0, $limit) . ' OFFSET ' . max(0, $offset);
+    }
+    $stmt = $pdo->prepare($sql);
     $stmt->execute([$idRoom]);
 
     return $stmt->fetchAll();

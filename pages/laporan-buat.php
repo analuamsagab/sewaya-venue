@@ -114,6 +114,7 @@ halaman_mulai($admin ? 'Buat laporan Admin' : 'Buat laporan', 'page-dashboard pa
                             <small>Format JPG, PNG, atau WebP; maksimal 2 MB. Wajib untuk Kerusakan, opsional untuk kategori lain.</small>
                             <small class="booking-field__error" data-pesan hidden></small>
                         </label>
+                        <div class="upload-preview upload-preview--single report-proof-preview" data-report-proof-preview hidden></div>
                     </div>
                     <div class="alert" data-form-alert hidden></div>
                     <div class="report-form__footer">

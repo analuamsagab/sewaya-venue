@@ -8,20 +8,24 @@ if (!has_role('Superadmin')) {
 header('Cache-Control: no-store, private');
 
 $pdo = db();
-$riwayat = superadmin_riwayat_backup($pdo);
-$totalBackup = count($riwayat);
-$totalUkuran = 0;
-$terakhir = null;
-$terakhirPulih = null;
-foreach ($riwayat as $baris) {
-    $totalUkuran += (int) $baris['ukuran'];
-    if ($terakhir === null) {
-        $terakhir = $baris;
-    }
-    if ($terakhirPulih === null && !empty($baris['dipulihkan_at'])) {
-        $terakhirPulih = $baris;
-    }
-}
+$ringkasanBackup = $pdo->query(
+    'SELECT COUNT(*) AS total, COALESCE(SUM(ukuran), 0) AS total_ukuran FROM `backup`'
+)->fetch() ?: [];
+$totalBackup = (int) ($ringkasanBackup['total'] ?? 0);
+$totalUkuran = (int) ($ringkasanBackup['total_ukuran'] ?? 0);
+$terakhir = $pdo->query(
+    'SELECT nama_file, created_at FROM `backup`
+     ORDER BY created_at DESC, id_backup DESC LIMIT 1'
+)->fetch() ?: null;
+$terakhirPulih = $pdo->query(
+    'SELECT b.dipulihkan_at, p.nama_lengkap AS nama_pemulih
+     FROM `backup` b
+     LEFT JOIN users p ON p.id_user = b.dipulihkan_oleh
+     WHERE b.dipulihkan_at IS NOT NULL
+     ORDER BY b.dipulihkan_at DESC, b.id_backup DESC LIMIT 1'
+)->fetch() ?: null;
+$pagination = pagination_state($totalBackup);
+$riwayat = superadmin_riwayat_backup($pdo, $pagination['batas'], $pagination['offset']);
 
 halaman_mulai(
     'Backup & Recovery',
@@ -96,7 +100,7 @@ halaman_mulai(
                 <div class="eval-panel__title">
                     <div>
                         <h2>Riwayat Backup</h2>
-                        <p>Maksimal 100 backup terbaru. Unduh berkas untuk menyimpan salinan di perangkat lain.</p>
+                        <p>Riwayat seluruh backup tersimpan. Unduh berkas untuk menyimpan salinan di perangkat lain.</p>
                     </div>
                     <span class="report-list-count"><?= $totalBackup ?> berkas</span>
                 </div>
@@ -163,6 +167,7 @@ halaman_mulai(
                         </table>
                     </div>
                 <?php endif; ?>
+                <?= pagination_render($pagination, 'superadmin-backup') ?>
             </section>
         </main>
     </div>

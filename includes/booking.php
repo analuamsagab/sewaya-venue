@@ -421,8 +421,8 @@ function pemesanan_pastikan_tagihan(PDO $pdo, int $idBooking): ?array
 
             $stmt = $pdo->prepare(
                 "INSERT INTO booking_payment_status_log
-                    (id_payment, status_lama, status_baru, pelaku, catatan, created_at)
-                 VALUES (?, NULL, 'Belum Dibayar', 'Sistem', 'Tagihan dibuat setelah pemesanan disetujui.', NOW())"
+                    (id_payment, status_lama, status_baru, pelaku, catatan, dibaca, created_at)
+                 VALUES (?, NULL, 'Belum Dibayar', 'Sistem', 'Tagihan dibuat setelah pemesanan disetujui.', 0, NOW())"
             );
             $stmt->execute([$idPayment]);
 

@@ -95,15 +95,15 @@ halaman_mulai('Simulasi QRIS', 'page-qris-simulation', ['/assets/css/pages/pemes
         <?php elseif ($bisaSimulasi): ?>
             <div class="simulation-result">
                 <span class="simulation-result__icon simulation-result__icon--pending"><?= ikon('scan-line', 'icon') ?></span>
-                <p class="booking-panel__eyebrow">PEMBAYARAN DIGITAL</p>
-                <h1 id="simulation-title">Simulasi QRIS VELORA</h1>
-                <p>Ini bukan transaksi sungguhan. Tekan tombol di bawah untuk menyimulasikan pembayaran berhasil.</p>
+                <p class="booking-panel__eyebrow">PEMBAYARAN QRIS</p>
+                <h1 id="simulation-title">Pembayaran QRIS</h1>
+                <p>Periksa rincian tagihan di bawah, lalu tekan tombol simulasikan untuk menyelesaikan pembayaran. Ini bukan transaksi sungguhan.</p>
             </div>
             <dl class="simulation-details">
                 <div><dt>Merchant</dt><dd><?= e((string) $pembayaran['nama_merchant']) ?></dd></div>
                 <div><dt>Pemesanan</dt><dd>#<?= e((string) $pembayaran['kode']) ?></dd></div>
                 <div><dt>Ruangan</dt><dd><?= e((string) $pembayaran['nama_ruangan']) ?></dd></div>
-                <div class="simulation-details__amount"><dt>Nominal simulasi</dt><dd><?= e(rupiah((string) $pembayaran['nominal'])) ?></dd></div>
+                <div class="simulation-details__amount"><dt>Total pembayaran</dt><dd><?= e(rupiah((string) $pembayaran['nominal'])) ?></dd></div>
             </dl>
             <form method="post" action="/api/pemesanan.php?action=simulasi-bayar" data-ajax class="simulation-action">
                 <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">

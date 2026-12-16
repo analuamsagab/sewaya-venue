@@ -8,7 +8,7 @@ function nav_public(string $aktif = 'beranda'): string
     $tautan = [
         ['beranda', 'Beranda',  url('beranda'), false],
         ['katalog', 'Katalog',  url('katalog'), false],
-        ['tentang', 'Tentang',  null,           true],
+        ['tentang', 'Tentang',  url('beranda') . '#tentang', false],
         ['profil',  'Profil',   $masuk ? url('profil') : null, !$masuk],
     ];
 

@@ -30,64 +30,6 @@ if (!is_admin_role()) {
 
 $aksi = is_string($_GET['action'] ?? null) ? (string) $_GET['action'] : '';
 
-if ($aksi === 'qris-simpan') {
-    $namaMerchant = is_string($_POST['nama_merchant'] ?? null) ? trim($_POST['nama_merchant']) : '';
-    if ($namaMerchant === '' || mb_strlen($namaMerchant) > 100 || preg_match('/\p{C}/u', $namaMerchant) === 1) {
-        json_error('Periksa kembali nama merchant.', ['nama_merchant' => 'Nama merchant wajib diisi dan maksimal 100 karakter.']);
-    }
-
-    $pengaturanLama = pembayaran_qris_pengaturan($pdo);
-    $gambarLama = $pengaturanLama['gambar'];
-    $gambarBaru = $gambarLama;
-    $file = $_FILES['gambar_qris'] ?? null;
-    if ($file !== null) {
-        if (!is_array($file)
-            || !is_int($file['error'] ?? null)
-            || !is_int($file['size'] ?? null)
-            || !is_string($file['tmp_name'] ?? null)) {
-            json_error('Berkas gambar QRIS tidak valid.', ['gambar_qris' => 'Pilih gambar QRIS yang valid.']);
-        }
-        if ($file['error'] !== UPLOAD_ERR_NO_FILE) {
-            $hasilUpload = simpan_gambar($file, 'uploads/qris');
-            if (empty($hasilUpload['ok'])) {
-                json_error((string) ($hasilUpload['message'] ?? 'Gambar QRIS tidak valid.'), ['gambar_qris' => (string) ($hasilUpload['message'] ?? 'Gambar QRIS tidak valid.')]);
-            }
-            $gambarBaru = (string) $hasilUpload['path'];
-        }
-    }
-
-    if ($gambarBaru === '' || pembayaran_qris_gambar_url($gambarBaru) === null) {
-        json_error('Unggah gambar QRIS terlebih dahulu.', ['gambar_qris' => 'Gambar QRIS wajib tersedia.']);
-    }
-
-    try {
-        $pdo->beginTransaction();
-        $stmt = $pdo->prepare(
-            'INSERT INTO app_setting (kunci, nilai) VALUES (?, ?)
-             ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)'
-        );
-        $stmt->execute(['qris_nama_merchant', $namaMerchant]);
-        $stmt->execute(['qris_gambar', $gambarBaru]);
-        profil_catat_aktivitas($pdo, $admin, 'Pengaturan QRIS diperbarui', [
-            'nama_merchant_sebelum' => $pengaturanLama['nama_merchant'],
-            'nama_merchant_sesudah' => $namaMerchant,
-            'gambar_qris' => $gambarBaru !== $gambarLama ? 'Diperbarui' : 'Tidak berubah',
-        ]);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        if ($gambarBaru !== $gambarLama) {
-            hapus_gambar($gambarBaru);
-        }
-        error_log('[VELORA ADMIN PAYMENT] Gagal menyimpan pengaturan QRIS: ' . $e->getMessage());
-        json_error('Informasi QRIS belum dapat disimpan. Coba lagi.', [], 500);
-    }
-
-    json_ok(['redirect' => url('admin-pembayaran', ['tab' => 'qris'])], 'Informasi QRIS berhasil disimpan.');
-}
-
 if ($aksi === 'denda-lunas') {
     $input = json_input();
     $idDenda = pemesanan_integer($input['id_denda'] ?? null);

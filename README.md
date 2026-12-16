@@ -49,17 +49,19 @@ Atur `app.url` dan bagian `smtp` di `config/config.php` (atau berikan variabel `
 
 Contoh variabel yang tersedia: `VELORA_SMTP_ENABLED`, `VELORA_SMTP_HOST`, `VELORA_SMTP_PORT`, `VELORA_SMTP_ENCRYPTION` (`tls`, `ssl`, atau `none` untuk relay lokal tanpa autentikasi), `VELORA_SMTP_USERNAME`, `VELORA_SMTP_PASSWORD`, `VELORA_SMTP_FROM_EMAIL`, `VELORA_SMTP_FROM_NAME`, `VELORA_SMTP_TIMEOUT`, `VELORA_SMTP_VERIFY_PEER`, dan `VELORA_APP_URL`.
 
-Untuk database baru, impor `database/000_base.sql` sampai `database/009_admin_layanan.sql` secara berurutan. Pada database yang sudah menjalankan migrasi `000`–`006`, jalankan migrasi `007` berikut; migrasi ini aditif dan tidak menghapus data akun:
+Untuk database baru, impor seluruh migrasi `database/000_base.sql` sampai `database/013_notifikasi.sql` secara berurutan. Pada database yang sudah berjalan, jalankan hanya migrasi yang belum diterapkan, tetap sesuai urutannya. Migrasi `007`–`013` bersifat aditif:
 
 ```bash
 docker compose exec -T db mysql -u root -pPassword_anda velora < database/007_profil.sql
-```
-
-Setelah migrasi `007_profil.sql`, jalankan `008_admin_ruangan.sql` dan `009_admin_layanan.sql` secara berurutan. Untuk database yang sudah sampai migrasi `008`, cukup jalankan:
-
-```bash
+docker compose exec -T db mysql -u root -pPassword_anda velora < database/008_admin_ruangan.sql
 docker compose exec -T db mysql -u root -pPassword_anda velora < database/009_admin_layanan.sql
+docker compose exec -T db mysql -u root -pPassword_anda velora < database/010_admin_evaluasi.sql
+docker compose exec -T db mysql -u root -pPassword_anda velora < database/011_superadmin.sql
+docker compose exec -T db mysql -u root -pPassword_anda velora < database/012_perbaikan_kolom_qris.sql
+docker compose exec -T db mysql -u root -pPassword_anda velora < database/013_notifikasi.sql
 ```
+
+Untuk database yang sudah sampai migrasi `008`, lanjutkan dari `009_admin_layanan.sql`; sesuaikan titik awal dengan migrasi terakhir yang sudah diterapkan.
 
 Pengaturan Profil tersedia untuk User, Admin, dan Superadmin. Foto profil opsional hanya untuk User; unggah JPG/PNG dibatasi 2 MB. Pengambilan melalui kamera memerlukan HTTPS atau `localhost`. Kata sandi baru minimal 8 karakter dengan huruf besar-kecil dan angka atau simbol; batas penyimpanan bcrypt adalah 72 byte dan aturan yang sama berlaku pada registrasi serta reset kata sandi.
 
@@ -90,6 +92,10 @@ docker compose exec db mysql -u root -pPassword_anda velora < database/006_ratin
 docker compose exec db mysql -u root -pPassword_anda velora < database/007_profil.sql
 docker compose exec db mysql -u root -pPassword_anda velora < database/008_admin_ruangan.sql
 docker compose exec db mysql -u root -pPassword_anda velora < database/009_admin_layanan.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/010_admin_evaluasi.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/011_superadmin.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/012_perbaikan_kolom_qris.sql
+docker compose exec db mysql -u root -pPassword_anda velora < database/013_notifikasi.sql
 ```
 
 ## Dokumentasi Lengkap SMTP Relay

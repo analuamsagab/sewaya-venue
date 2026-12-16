@@ -61,5 +61,6 @@ require_once __DIR__ . '/profile.php';
 require_once __DIR__ . '/payment-management.php';
 require_once __DIR__ . '/admin-evaluasi.php';
 require_once __DIR__ . '/superadmin.php';
+require_once __DIR__ . '/notifikasi.php';
 require_once __DIR__ . '/components.php';
 require_once __DIR__ . '/layout.php';

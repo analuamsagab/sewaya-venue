@@ -108,6 +108,7 @@
         if (sending || !scanForm) return;
         sending = true;
         stop();
+        window.VeloraFormValidation?.clear(scanForm);
         alertBox(scanAlert, 'Memeriksa tiket…', 'info');
         const submit = scanForm.querySelector('[type="submit"]');
         if (submit) submit.disabled = true;
@@ -115,7 +116,9 @@
         try {
             const result = await postJson(scanForm.action, { token: value });
             if (!result.ok || !result.data || !result.data.booking) {
-                alertBox(scanAlert, result.message || 'Tiket belum dapat divalidasi.', 'error');
+                const unplaced = window.VeloraFormValidation?.apply(scanForm, result.errors) || [];
+                alertBox(scanAlert, [result.message || 'Tiket belum dapat divalidasi.', ...unplaced].join(' '), 'error');
+                window.VeloraFormValidation?.focusFirst(scanForm);
                 return;
             }
 
@@ -135,6 +138,7 @@
             }
             resultPanel.hidden = false;
             scanForm.elements.namedItem('token').value = '';
+            window.VeloraFormValidation?.clear(scanForm);
             alertBox(scanAlert, result.message, 'success');
             stop();
             resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -151,8 +155,16 @@
             event.preventDefault();
             const field = scanForm.elements.namedItem('token');
             const value = field && typeof field.value === 'string' ? field.value.trim() : '';
+            window.VeloraFormValidation?.clear(scanForm);
             if (value === '') {
+                window.VeloraFormValidation?.show(scanForm, 'token', 'Masukkan atau scan kode QR tiket terlebih dahulu.');
                 alertBox(scanAlert, 'Masukkan atau scan kode QR tiket terlebih dahulu.', 'error');
+                window.VeloraFormValidation?.focusFirst(scanForm);
+                return;
+            }
+            if (!window.VeloraFormValidation?.validate(scanForm)) {
+                alertBox(scanAlert, 'Periksa kembali kode tiket yang dimasukkan.', 'error');
+                window.VeloraFormValidation?.focusFirst(scanForm);
                 return;
             }
             submitScan(value);
@@ -163,6 +175,12 @@
         finishForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             if (sending) return;
+            window.VeloraFormValidation?.clear(finishForm);
+            if (!window.VeloraFormValidation?.validate(finishForm)) {
+                alertBox(finishAlert, 'Periksa kembali waktu keluar aktual.', 'error');
+                window.VeloraFormValidation?.focusFirst(finishForm);
+                return;
+            }
             sending = true;
             alertBox(finishAlert, 'Menyimpan jam keluar…', 'info');
             const button = finishForm.querySelector('[type="submit"]');
@@ -173,10 +191,13 @@
                     jam_keluar_aktual: finishForm.elements.namedItem('jam_keluar_aktual').value,
                 });
                 if (!result.ok) {
-                    alertBox(finishAlert, result.message || 'Pemesanan belum dapat diselesaikan.', 'error');
+                    const unplaced = window.VeloraFormValidation?.apply(finishForm, result.errors) || [];
+                    alertBox(finishAlert, [result.message || 'Pemesanan belum dapat diselesaikan.', ...unplaced].join(' '), 'error');
+                    window.VeloraFormValidation?.focusFirst(finishForm);
                     return;
                 }
                 finishForm.hidden = true;
+                window.VeloraFormValidation?.clear(finishForm);
                 alertBox(finishAlert, result.message, result.data && result.data.terlambat ? 'info' : 'success');
                 if (result.data && result.data.redirect) {
                     window.location.href = result.data.redirect;

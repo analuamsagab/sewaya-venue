@@ -53,6 +53,5 @@ function auth_judul(string $eyebrow, string $judul, string $lead = '', bool $gar
 
 function auth_alert(): string
 {
-    return '<div class="auth__flash">' . flash_render() . '</div>'
-        . '<div class="alert alert--error" data-form-alert hidden></div>';
+    return '<div class="alert alert--error" data-form-alert hidden></div>';
 }

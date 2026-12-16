@@ -650,23 +650,43 @@
 .topbar__icon-btn {
     position: relative;
     display: grid;
+    flex: none;
     place-items: center;
     width: 34px;
     height: 34px;
     border: 0;
+    border-radius: var(--r-sm);
     background: transparent;
     color: var(--ink-900);
+    text-decoration: none;
     cursor: pointer;
 }
 
-.topbar__dot {
+.topbar__icon-btn:hover {
+    background: var(--cream-100);
+    color: var(--primary);
+}
+
+.topbar__icon-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.topbar__badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+    top: -3px;
+    right: -5px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: var(--r-pill);
     background: var(--red-500);
+    color: var(--white);
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    line-height: 1;
 }
 
 .topbar__user {

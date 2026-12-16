@@ -39,6 +39,7 @@ $daftarHalaman = [
     'laporan-daftar' => 'pages/laporan-daftar.php',
     'laporan-detail' => 'pages/laporan-detail.php',
     'denda' => 'pages/denda.php',
+    'notifikasi' => 'pages/notifikasi.php',
     'admin-pemesanan' => 'pages/admin-pemesanan.php',
     'admin-pemesanan-detail' => 'pages/admin-pemesanan-detail.php',
     'admin-pemesanan-tolak' => 'pages/admin-pemesanan-tolak.php',

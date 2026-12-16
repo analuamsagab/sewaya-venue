@@ -32,11 +32,13 @@ function dialog_foto_profil(array $user): string
 
         <p class="profile-photo-dialog__message" data-photo-message role="status" aria-live="polite" hidden></p>
 
-        <button class="profile-photo-action" type="button" data-photo-choose>
+        <button id="profile-photo-choose" class="profile-photo-action" type="button" data-photo-choose>
             <span class="profile-photo-action__icon"><?= ikon('upload', 'icon') ?></span>
             <span>Unggah foto dari perangkat</span>
         </button>
-        <input class="sr-only" type="file" accept="image/jpeg,image/png" data-photo-input aria-label="Pilih foto profil">
+        <input class="sr-only" type="file" accept="image/jpeg,image/png" data-photo-input
+               form="profile-photo-upload-form" data-error-name="foto" data-error-focus="#profile-photo-choose" aria-label="Pilih foto profil">
+        <small class="form-field-error" data-form-error-target="foto" data-form-error-form="profile-photo-upload-form" aria-live="polite" hidden></small>
 
         <button class="profile-photo-action" type="button" data-camera-start>
             <span class="profile-photo-action__icon"><?= ikon('camera', 'icon') ?></span>
@@ -51,7 +53,7 @@ function dialog_foto_profil(array $user): string
             <?= ikon('camera', 'icon icon--sm') ?> Ulangi foto
         </button>
 
-        <form class="profile-photo-dialog__upload" method="post" enctype="multipart/form-data"
+        <form id="profile-photo-upload-form" class="profile-photo-dialog__upload" method="post" enctype="multipart/form-data"
               action="<?= e(api_profil('foto')) ?>" data-ajax data-profile-photo-form>
             <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
             <input type="file" name="foto" accept="image/jpeg,image/png" data-photo-file hidden>

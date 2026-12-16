@@ -16,3 +16,4 @@ require_once __DIR__ . '/components/room-detail-booking.php';
 require_once __DIR__ . '/components/room-booking-hourly.php';
 require_once __DIR__ . '/components/sidebar.php';
 require_once __DIR__ . '/components/topbar.php';
+require_once __DIR__ . '/components/pagination.php';

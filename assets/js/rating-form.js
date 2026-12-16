@@ -20,15 +20,6 @@
         if (message !== '') alert.classList.add('alert--' + type);
     }
 
-    function clearFieldErrors() {
-        form.querySelectorAll('[data-rating-error]').forEach((item) => {
-            item.hidden = true;
-            item.textContent = '';
-        });
-        stars.forEach((star) => star.removeAttribute('aria-invalid'));
-        comment.removeAttribute('aria-invalid');
-    }
-
     function updateScore() {
         const chosen = form.querySelector('input[name="nilai"]:checked');
         label.textContent = chosen ? chosen.value + '/5 · ' + labels[Number(chosen.value)] : 'Pilih bintang untuk menilai';
@@ -41,24 +32,20 @@
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        clearFieldErrors();
+        window.VeloraFormValidation?.clear(form);
         showAlert('', 'info');
 
         const selected = form.querySelector('input[name="nilai"]:checked');
         if (!selected) {
-            form.querySelector('[data-rating-error="nilai"]').textContent = 'Pilih rating bintang 1 sampai 5.';
-            form.querySelector('[data-rating-error="nilai"]').hidden = false;
-            stars[0]?.focus();
+            window.VeloraFormValidation?.show(form, 'nilai', 'Pilih rating bintang 1 sampai 5.');
+            window.VeloraFormValidation?.focusFirst(form);
             showAlert('Pilih rating bintang terlebih dahulu.', 'error');
             return;
         }
         if (comment.value.length > 500) {
-            const error = form.querySelector('[data-rating-error="ulasan"]');
-            error.textContent = 'Ulasan maksimal 500 karakter.';
-            error.hidden = false;
-            comment.setAttribute('aria-invalid', 'true');
+            window.VeloraFormValidation?.show(form, 'ulasan', 'Ulasan maksimal 500 karakter.');
             showAlert('Ulasan melebihi 500 karakter.', 'error');
-            comment.focus();
+            window.VeloraFormValidation?.focusFirst(form);
             return;
         }
 
@@ -90,16 +77,9 @@
                 result = { ok: false, message: 'Respons server tidak dapat dibaca (HTTP ' + response.status + ').' };
             }
             if (!result.ok) {
-                showAlert(result.message || 'Rating belum dapat dikirim.', 'error');
-                if (result.errors && typeof result.errors === 'object') {
-                    Object.entries(result.errors).forEach(([name, message]) => {
-                        const error = form.querySelector('[data-rating-error="' + name + '"]');
-                        if (error) {
-                            error.textContent = String(message);
-                            error.hidden = false;
-                        }
-                    });
-                }
+                const unplaced = window.VeloraFormValidation?.apply(form, result.errors) || [];
+                showAlert([result.message || 'Rating belum dapat dikirim.', ...unplaced].join(' '), 'error');
+                window.VeloraFormValidation?.focusFirst(form);
                 return;
             }
             if (result.data && result.data.redirect) {

@@ -149,8 +149,8 @@ function superadmin_ringkasan_permission(array $permission): string
     return $label === [] ? 'Belum ada hak akses yang dipilih.' : implode(', ', array_slice($label, 0, 3)) . (count($label) > 3 ? ', dan lainnya.' : '.');
 }
 
-/** @return list<array<string, mixed>> */
-function superadmin_daftar_akun(PDO $pdo, string $cari = '', int $idRole = 0, string $status = ''): array
+/** @return array{0: string, 1: list<mixed>} */
+function superadmin_filter_akun(string $cari, int $idRole, string $status): array
 {
     $kondisi = ["r.nama_role IN ('User', 'Admin')"];
     $parameter = [];
@@ -169,13 +169,33 @@ function superadmin_daftar_akun(PDO $pdo, string $cari = '', int $idRole = 0, st
         $parameter[] = $status;
     }
 
+    return [implode(' AND ', $kondisi), $parameter];
+}
+
+function superadmin_jumlah_akun(PDO $pdo, string $cari = '', int $idRole = 0, string $status = ''): int
+{
+    [$where, $parameter] = superadmin_filter_akun($cari, $idRole, $status);
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM users u JOIN role r ON r.id_role = u.id_role WHERE ' . $where
+    );
+    $stmt->execute($parameter);
+
+    return (int) $stmt->fetchColumn();
+}
+
+/** @return list<array<string, mixed>> */
+function superadmin_daftar_akun(PDO $pdo, string $cari = '', int $idRole = 0, string $status = '', ?int $batas = 200, int $offset = 0): array
+{
+    [$where, $parameter] = superadmin_filter_akun($cari, $idRole, $status);
     $sql = 'SELECT u.id_user, u.nama_lengkap, u.email, u.no_telp, u.status, u.created_at,
                    u.updated_at, u.deactivated_at, u.last_login_at,
                    r.id_role, r.nama_role, r.permission
             FROM users u JOIN role r ON r.id_role = u.id_role
-            WHERE ' . implode(' AND ', $kondisi) . '
-            ORDER BY FIELD(u.status, \'aktif\', \'nonaktif\'), u.nama_lengkap
-            LIMIT 200';
+            WHERE ' . $where . '
+            ORDER BY FIELD(u.status, \'aktif\', \'nonaktif\'), u.nama_lengkap';
+    if ($batas !== null) {
+        $sql .= ' LIMIT ' . max(0, $batas) . ' OFFSET ' . max(0, $offset);
+    }
     $stmt = $pdo->prepare($sql);
     $stmt->execute($parameter);
 
@@ -347,15 +367,18 @@ function superadmin_format_ukuran(int $ukuran): string
 }
 
 /** @return list<array<string, mixed>> */
-function superadmin_riwayat_backup(PDO $pdo): array
+function superadmin_riwayat_backup(PDO $pdo, ?int $batas = 100, int $offset = 0): array
 {
-    return $pdo->query(
-        'SELECT b.*, u.nama_lengkap AS nama_pembuat, p.nama_lengkap AS nama_pemulih
+    $sql = 'SELECT b.*, u.nama_lengkap AS nama_pembuat, p.nama_lengkap AS nama_pemulih
          FROM `backup` b
          LEFT JOIN users u ON u.id_user = b.dibuat_oleh
          LEFT JOIN users p ON p.id_user = b.dipulihkan_oleh
-         ORDER BY b.created_at DESC, b.id_backup DESC LIMIT 100'
-    )->fetchAll();
+         ORDER BY b.created_at DESC, b.id_backup DESC';
+    if ($batas !== null) {
+        $sql .= ' LIMIT ' . max(0, $batas) . ' OFFSET ' . max(0, $offset);
+    }
+
+    return $pdo->query($sql)->fetchAll();
 }
 
 function superadmin_dump_sql(PDO $pdo): string

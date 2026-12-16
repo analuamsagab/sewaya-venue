@@ -25,6 +25,8 @@ foreach ($stmt->fetchAll() as $row) {
     $jumlahStatus[(string) $row['status']] = (int) $row['jumlah'];
 }
 $jumlahSemua = array_sum($jumlahStatus);
+$totalLaporan = $statusFilter === '' ? $jumlahSemua : (int) ($jumlahStatus[$statusFilter] ?? 0);
+$pagination = pagination_state($totalLaporan);
 
 $sql = "SELECT l.id_laporan, l.kode, l.kategori, l.peran_pelapor, l.status,
                l.tanggal_kejadian, l.created_at,
@@ -41,7 +43,10 @@ if ($statusFilter !== '') {
     $sql .= ' AND l.status = ?';
     $parameter[] = $statusFilter;
 }
-$sql .= " ORDER BY FIELD(l.status, 'Menunggu', 'Diproses', 'Selesai'), l.created_at DESC LIMIT 100";
+$sql .= " ORDER BY FIELD(l.status, 'Menunggu', 'Diproses', 'Selesai'), l.created_at DESC";
+if ($pagination['batas'] !== null) {
+    $sql .= ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset'];
+}
 $stmt = $pdo->prepare($sql);
 $stmt->execute($parameter);
 $laporanList = $stmt->fetchAll();
@@ -68,7 +73,7 @@ halaman_mulai('Daftar laporan', 'page-dashboard page-reporting', ['/assets/css/p
                             <a class="report-filter-tab<?= $statusFilter === $filter ? ' is-active' : '' ?>" href="<?= e(url('laporan-daftar', $filter === '' ? [] : ['status' => $filter])) ?>" <?= $statusFilter === $filter ? 'aria-current="page"' : '' ?>><?= e($label) ?> (<?= $jumlah ?>)</a>
                         <?php endforeach; ?>
                     </nav>
-                    <span class="report-list-count">Menampilkan <?= count($laporanList) ?> dari <?= $statusFilter === '' ? $jumlahSemua : $jumlahStatus[$statusFilter] ?> laporan</span>
+                    <span class="report-list-count"><?= $totalLaporan ?> laporan</span>
                 </div>
                 <?php if ($laporanList === []): ?>
                     <div class="booking-empty"><span class="report-empty-icon"><?= ikon('clipboard-list', 'icon') ?></span><h2>Belum ada laporan</h2><p><?= $statusFilter === '' ? 'Laporan yang dikirim atau ditujukan kepada Anda akan muncul di sini.' : 'Tidak ada laporan dengan status ' . e($statusFilter) . '.' ?></p><?php if (!$admin): ?><a class="btn btn--primary" href="<?= e(url('laporan-buat')) ?>">Buat laporan</a><?php endif; ?></div>
@@ -92,7 +97,9 @@ halaman_mulai('Daftar laporan', 'page-dashboard page-reporting', ['/assets/css/p
                             </tbody>
                         </table>
                     </div>
-                    <?php if (count($laporanList) >= 100): ?><p class="report-list-limit">Daftar dibatasi hingga 100 laporan terbaru. Gunakan filter status untuk mempersempit hasil.</p><?php endif; ?>
+                    <?= pagination_render($pagination, 'laporan-daftar', [
+                        'status' => $statusFilter === '' ? null : $statusFilter,
+                    ]) ?>
                 <?php endif; ?>
             </section>
         </main>

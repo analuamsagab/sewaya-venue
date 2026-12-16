@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function sidebar(string $aktif, int $notifikasi = 0): string
+function sidebar(string $aktif, ?int $notifikasi = null): string
 {
     $user = auth_user();
     $nama = (string) ($user['nama_lengkap'] ?? 'Pengguna');
@@ -9,6 +9,14 @@ function sidebar(string $aktif, int $notifikasi = 0): string
     $admin = $role === 'Admin';
     $superadmin = $role === 'Superadmin';
     $panel = $admin || $superadmin;
+
+    if ($panel) {
+        $notifikasi = notifikasi_panel_ringkasan(db())['pemesanan'];
+    } elseif ($role === 'User') {
+        $notifikasi = notifikasi_jumlah_belum_dibaca(db(), (int) ($user['id_user'] ?? 0));
+    } else {
+        $notifikasi = 0;
+    }
     $menu = $panel
         ? ($superadmin
             ? [
@@ -40,7 +48,7 @@ function sidebar(string $aktif, int $notifikasi = 0): string
             ['pesanan',    'Pemesanan saya',   'calendar-days', url('pemesanan'), false],
             ['rating',     'Rating',           'star',         url('rating'),    false],
             ['pelaporan',  'Pelaporan & denda','clipboard-list',url('pelaporan'), false],
-            ['notifikasi', 'Notifikasi',       'bell',         null,             true],
+            ['notifikasi', 'Notifikasi',       'bell',         url('notifikasi'), false],
         ];
 
     if (in_array($aktif, ['pelaporan', 'laporan-daftar', 'laporan-detail', 'laporan-buat', 'denda'], true)) {
@@ -111,7 +119,10 @@ function sidebar(string $aktif, int $notifikasi = 0): string
                         <?= ikon($namaIkon, 'icon nav-item__icon') ?>
                         <span><?= e($label) ?></span>
                         <?php if ($kunci === 'admin-pemesanan' && $panel && $notifikasi > 0): ?>
-                            <span class="nav-item__badge"><?= $notifikasi ?></span>
+                            <span class="nav-item__badge"><?= $notifikasi > 99 ? '99+' : (int) $notifikasi ?></span>
+                        <?php endif; ?>
+                        <?php if ($kunci === 'notifikasi' && !$panel && $notifikasi > 0): ?>
+                            <span class="nav-item__badge"><?= $notifikasi > 99 ? '99+' : (int) $notifikasi ?></span>
                         <?php endif; ?>
                     </a>
                 <?php endif; ?>

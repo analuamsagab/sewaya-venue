@@ -211,6 +211,86 @@ a.service-card:hover {
     opacity: 0.92;
 }
 
+/* ---------- Tentang ---------- */
+.about {
+    padding: 74px 0 78px;
+    background: var(--cream-200);
+    scroll-margin-top: 24px;
+}
+
+.about__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 64px;
+    align-items: start;
+}
+
+.about__eyebrow {
+    font-size: var(--text-xs);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--brown-400);
+}
+
+.about__title {
+    margin-top: 14px;
+    max-width: 520px;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(32px, 3.4vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--ink-900);
+}
+
+.about__lead {
+    margin-top: 22px;
+    color: var(--ink-700);
+    font-size: var(--text-base);
+    line-height: 1.65;
+}
+
+.about__text {
+    margin-top: 14px;
+    color: var(--text-muted);
+    font-size: var(--text-md);
+    line-height: 1.7;
+}
+
+.about__points {
+    display: grid;
+    gap: 12px;
+}
+
+.about__point {
+    padding: 22px 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-xs);
+    background: var(--cream-100);
+}
+
+.about__num {
+    color: var(--brown-400);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.about__point h3 {
+    margin-top: 10px;
+    color: var(--ink-900);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.about__point p {
+    margin-top: 7px;
+    color: var(--ink-700);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
 /* ---------- Footer ---------- */
 .page-landing .site-footer {
     margin-top: 0;
@@ -222,6 +302,7 @@ a.service-card:hover {
     .hero__inner { padding: 40px 40px 74px; }
     .hero__search { padding: 0 30px; }
     .services__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .about__inner { gap: 38px; }
 }
 
 @media (max-width: 760px) {
@@ -239,4 +320,8 @@ a.service-card:hover {
     .services__grid { grid-template-columns: 1fr; }
     .service-card { min-height: 0; }
     .service-card__body { padding-top: 20px; }
+    .about { padding: 48px 0 52px; }
+    .about__inner { grid-template-columns: 1fr; gap: 30px; }
+    .about__title { font-size: 32px; }
+    .about__point { padding: 19px 20px; }
 }

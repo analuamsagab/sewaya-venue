@@ -15,7 +15,9 @@ $aktor = is_string($_GET['aktor'] ?? null) ? (string) $_GET['aktor'] : '';
 if (!in_array($aktor, ['', 'Admin', 'Superadmin', 'Sistem', 'User'], true)) {
     $aktor = '';
 }
-$aktivitas = admin_evaluasi_aktivitas($pdo, $cari, $aktor);
+$jumlahAktivitas = admin_evaluasi_aktivitas_total($pdo, $cari, $aktor);
+$pagination = pagination_state($jumlahAktivitas);
+$aktivitas = admin_evaluasi_aktivitas($pdo, $cari, $aktor, $pagination['batas'], $pagination['offset']);
 
 halaman_mulai(
     $judulHalaman,
@@ -66,7 +68,7 @@ halaman_mulai(
                         <option value="User" <?= $aktor === 'User' ? 'selected' : '' ?>>User</option>
                     </select>
                     <button class="btn btn--quiet btn--sm" type="submit">Terapkan</button>
-                    <span class="eval-activity-count">Menampilkan <?= count($aktivitas) ?> catatan terbaru</span>
+                    <span class="eval-activity-count">Total <?= $jumlahAktivitas ?> catatan</span>
                 </form>
 
                 <?php if ($aktivitas === []): ?>
@@ -113,6 +115,10 @@ halaman_mulai(
                             </article>
                         <?php endforeach; ?>
                     </div>
+                    <?= pagination_render($pagination, 'admin-activity', [
+                        'cari' => $cari === '' ? null : $cari,
+                        'aktor' => $aktor === '' ? null : $aktor,
+                    ]) ?>
                 <?php endif; ?>
             </section>
         </main>

@@ -51,8 +51,7 @@ function admin_evaluasi_status_kelas(?string $status): string
     };
 }
 
-/** @return list<array{sumber: string, waktu: string, aktor: string, peran: string, jenis: string, kode: ?string, status_lama: ?string, status_baru: ?string, catatan: ?string}> */
-function admin_evaluasi_aktivitas(PDO $pdo, string $cari = '', string $aktor = ''): array
+function admin_evaluasi_aktivitas_gabungan(): string
 {
     $sql = <<<'SQL'
 SELECT * FROM (
@@ -120,11 +119,22 @@ SELECT * FROM (
     JOIN laporan r ON r.id_laporan = d.id_laporan
     LEFT JOIN users u ON u.id_user = l.id_pelaku
 ) gabung
-WHERE (? = '' OR peran = ?)
-  AND (? = '' OR CONCAT_WS(' ', aktor, jenis, kode, catatan) LIKE ?)
-ORDER BY waktu DESC, sumber ASC
-LIMIT 200
 SQL;
+
+    return $sql;
+}
+
+/** @return list<array{sumber: string, waktu: string, aktor: string, peran: string, jenis: string, kode: ?string, status_lama: ?string, status_baru: ?string, catatan: ?string}> */
+function admin_evaluasi_aktivitas(PDO $pdo, string $cari = '', string $aktor = '', ?int $batas = 200, int $offset = 0): array
+{
+    $sql = admin_evaluasi_aktivitas_gabungan();
+    $sql = 'SELECT * FROM (' . $sql . ') aktivitas
+        WHERE (? = \'\' OR peran = ?)
+          AND (? = \'\' OR CONCAT_WS(\' \', aktor, jenis, kode, catatan) LIKE ?)
+        ORDER BY waktu DESC, sumber ASC';
+    if ($batas !== null) {
+        $sql .= ' LIMIT ' . max(0, $batas) . ' OFFSET ' . max(0, $offset);
+    }
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
@@ -135,4 +145,21 @@ SQL;
     ]);
 
     return $stmt->fetchAll();
+}
+
+function admin_evaluasi_aktivitas_total(PDO $pdo, string $cari = '', string $aktor = ''): int
+{
+    $sql = admin_evaluasi_aktivitas_gabungan();
+    $sql = 'SELECT COUNT(*) FROM (' . $sql . ') aktivitas
+        WHERE (? = \'\' OR peran = ?)
+          AND (? = \'\' OR CONCAT_WS(\' \', aktor, jenis, kode, catatan) LIKE ?)';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        $aktor,
+        $aktor,
+        $cari,
+        $cari === '' ? '' : '%' . $cari . '%',
+    ]);
+
+    return (int) $stmt->fetchColumn();
 }

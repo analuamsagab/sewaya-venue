@@ -181,6 +181,42 @@
     box-shadow: var(--shadow-card);
 }
 
+.page-catalog .catalog-card--maintenance {
+    border-color: var(--border-strong);
+    background: var(--status-cancelled-bg);
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__media img {
+    filter: grayscale(1);
+    opacity: 0.72;
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__body {
+    background: var(--status-cancelled-bg);
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__category,
+.page-catalog .catalog-card--maintenance .catalog-card__title,
+.page-catalog .catalog-card--maintenance .catalog-card__description,
+.page-catalog .catalog-card--maintenance .catalog-card__meta,
+.page-catalog .catalog-card--maintenance .catalog-card__price {
+    color: var(--status-cancelled-fg);
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__bottom {
+    border-color: var(--border-strong);
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__link {
+    border-color: var(--border-strong);
+    color: var(--status-cancelled-fg);
+}
+
+.page-catalog .catalog-card--maintenance .catalog-card__link:hover {
+    background: var(--cream-100);
+    color: var(--ink-900);
+}
+
 .page-catalog .catalog-card__media {
     aspect-ratio: 1.94 / 1;
     background: var(--cream-300);

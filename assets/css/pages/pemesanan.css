@@ -1,21 +1,4 @@
 /* Pemesanan, invoice dan QRIS simulasi. Nilai warna/radius/font memakai tokens.css. */
-.btn--quiet {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 42px;
-    padding: 8px 15px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-md);
-    background: var(--bg-card);
-    color: var(--primary);
-    font-size: var(--text-md);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn--quiet:hover { background: var(--cream-100); }
 .pill--muted { background: var(--border-soft); color: var(--text-muted); }
 .pill--completed { background: var(--sage-100); color: var(--sage-600); }
 .pill--in-progress { background: var(--amber-50); color: var(--brown-600); }
@@ -203,6 +186,9 @@
 .payment-countdown strong { color: var(--brown-600); font-size: 25px; font-variant-numeric: tabular-nums; letter-spacing: .07em; }
 .payment-countdown small { color: var(--text-muted); font-size: var(--text-xs); text-align: center; }
 .payment-note { margin-top: 14px; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.55; text-align: center; }
+.payment-note--scan { margin-top: 10px; }
+.payment-success { margin-top: 8px; padding-top: 22px; border-top: 1px solid var(--border-soft); }
+.payment-success .simulation-actions { margin-top: 18px; }
 .booking-facts--compact { margin-top: 12px; }
 .booking-facts--compact > div { grid-template-columns: minmax(95px, .65fr) minmax(0, 1.35fr); padding: 10px 0; }
 .payment-refund-warning { display: flex; gap: 8px; margin-top: 18px; padding: 12px; border-radius: var(--r-sm); background: var(--amber-50); color: var(--brown-600); font-size: var(--text-xs); line-height: 1.5; }

@@ -291,8 +291,8 @@ switch ($aksi) {
             if ($statusLama !== 'Menunggu Pembayaran') {
                 $stmt = $pdo->prepare(
                     "INSERT INTO booking_payment_status_log
-                        (id_payment, status_lama, status_baru, id_pelaku, pelaku, catatan, created_at)
-                     VALUES (?, ?, 'Menunggu Pembayaran', ?, 'Pengguna', 'Kode QRIS simulasi dibuat.', NOW())"
+                        (id_payment, status_lama, status_baru, id_pelaku, pelaku, catatan, dibaca, created_at)
+                     VALUES (?, ?, 'Menunggu Pembayaran', ?, 'Pengguna', 'Kode QRIS simulasi dibuat.', 1, NOW())"
                 );
                 $stmt->execute([(int) $pembayaran['id_payment'], $statusLama, (int) $user['id_user']]);
             }
@@ -309,8 +309,8 @@ switch ($aksi) {
         }
 
         json_ok(
-            ['redirect' => url('simulasi-qris', ['q' => $tokenBaru])],
-            'Simulasi pembayaran siap dikonfirmasi.'
+            ['redirect' => url('pembayaran', ['id' => (int) $idBooking])],
+            'Kode QRIS simulasi berhasil dibuat.'
         );
 
     case 'status':
@@ -428,8 +428,8 @@ switch ($aksi) {
 
             $stmt = $pdo->prepare(
                 "INSERT INTO booking_payment_status_log
-                    (id_payment, status_lama, status_baru, pelaku, catatan, created_at)
-                 VALUES (?, 'Menunggu Pembayaran', 'Lunas', 'Sistem', 'Pembayaran QRIS disimulasikan berhasil.', NOW())"
+                    (id_payment, status_lama, status_baru, pelaku, catatan, dibaca, created_at)
+                 VALUES (?, 'Menunggu Pembayaran', 'Lunas', 'Sistem', 'Pembayaran QRIS disimulasikan berhasil.', 0, NOW())"
             );
             $stmt->execute([(int) $pembayaran['id_payment']]);
             $pdo->commit();

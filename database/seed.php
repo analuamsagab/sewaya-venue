@@ -215,8 +215,8 @@ $simpanPembayaran = $pdo->prepare(
 );
 $simpanLogPembayaran = $pdo->prepare(
     'INSERT INTO booking_payment_status_log
-        (id_payment, status_lama, status_baru, id_pelaku, pelaku, catatan, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)'
+        (id_payment, status_lama, status_baru, id_pelaku, pelaku, catatan, dibaca, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 1, ?)'
 );
 foreach ($pembayaranDemo as [$kode, $statusBayar]) {
     $ambilBooking->execute([$kode]);

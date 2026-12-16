@@ -19,10 +19,16 @@ if (!$ruangan) {
     require APP_ROOT . '/pages/404.php';
     exit;
 }
-$jadwalTerdampak = admin_ruangan_jadwal_terdampak($pdo, (int) $idRoom, 50);
 $stmt = $pdo->prepare("SELECT COUNT(*) FROM booking WHERE id_room = ? AND status = 'Disetujui' AND selesai > NOW()");
 $stmt->execute([(int) $idRoom]);
 $jumlahJadwalTerdampak = (int) $stmt->fetchColumn();
+$paginationJadwal = pagination_state($jumlahJadwalTerdampak);
+$jadwalTerdampak = admin_ruangan_jadwal_terdampak(
+    $pdo,
+    (int) $idRoom,
+    $paginationJadwal['batas'],
+    $paginationJadwal['offset']
+);
 $statusSekarang = strtolower((string) $ruangan['status']);
 $opsiStatus = [
     'tersedia' => ['Tersedia', 'Aktif untuk pemesanan'],
@@ -66,7 +72,7 @@ halaman_mulai('Ubah Status Ketersediaan', 'page-admin-rooms page-admin-room-stat
                 </section>
 
                 <?php if ($jadwalTerdampak !== []): ?>
-                    <section class="admin-room-card admin-room-impact" aria-labelledby="admin-room-impact-title">
+                    <section class="admin-room-card admin-room-impact" id="jadwal-terdampak" aria-labelledby="admin-room-impact-title">
                         <div class="admin-room-impact__heading">
                             <span class="admin-room-impact__icon"><?= ikon('info', 'icon') ?></span>
                             <div><h2 id="admin-room-impact-title">Perhatian: Ada <?= $jumlahJadwalTerdampak ?> pemesanan Disetujui yang akan/sedang berlangsung</h2><p>Mengubah status menjadi Tidak Tersedia atau Maintenance tidak membatalkan pemesanan. Koordinasikan jadwal dengan penyewa sebelum melanjutkan.</p></div>
@@ -86,9 +92,7 @@ halaman_mulai('Ubah Status Ketersediaan', 'page-admin-rooms page-admin-room-stat
                                 </tbody>
                             </table>
                         </div>
-                        <?php if ($jumlahJadwalTerdampak > count($jadwalTerdampak)): ?>
-                            <p class="admin-room-hint">Menampilkan <?= count($jadwalTerdampak) ?> pemesanan terdekat dari <?= $jumlahJadwalTerdampak ?> yang terdampak. Buka kalender untuk melihat jadwal lainnya.</p>
-                        <?php endif; ?>
+                        <?= pagination_render($paginationJadwal, 'admin-ruangan-status', ['id' => (int) $idRoom], 'jadwal-terdampak') ?>
                         <div class="admin-room-impact__actions">
                             <a class="btn btn--quiet" href="<?= e(url('admin-jadwal', ['id_room' => (int) $idRoom])) ?>"><?= ikon('calendar-days', 'icon icon--sm') ?> Buka Kalender Ruangan</a>
                             <label class="admin-room-field admin-room-field--note"><span>Catatan perubahan <small>Opsional</small></span><input type="text" name="catatan" maxlength="255" placeholder="Contoh: Perbaikan instalasi listrik"></label>

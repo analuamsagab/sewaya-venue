@@ -36,48 +36,54 @@ foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $idBookingApproved) {
     pemesanan_proses_kedaluwarsa($pdo, $idBookingApproved);
 }
 
-    $sql = 'SELECT b.id_booking, b.kode, b.mulai, b.selesai, b.total_biaya, b.perlu_penawaran,
-                b.status, b.alasan_penolakan, b.alasan_pembatalan,
-                r.nama AS nama_ruangan, p.status AS status_pembayaran, p.batas_bayar,
-                x.id_rating, x.nilai AS nilai_rating,
-                t.checked_in_at, t.checked_out_at
+$kondisi = ['b.id_user = ?'];
+$parameter = [$idUser];
+if ($statusFilter !== '') {
+    $kondisi[] = 'b.status = ?';
+    $parameter[] = $statusFilter;
+}
+if ($errors === [] && $tanggalDari !== '') {
+    $kondisi[] = 'DATE(b.mulai) >= ?';
+    $parameter[] = $tanggalDari;
+}
+if ($errors === [] && $tanggalSampai !== '') {
+    $kondisi[] = 'DATE(b.mulai) <= ?';
+    $parameter[] = $tanggalSampai;
+}
+$whereSql = ' WHERE ' . implode(' AND ', $kondisi);
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM booking b' . $whereSql);
+$stmt->execute($parameter);
+$jumlah = (int) $stmt->fetchColumn();
+$pagination = pagination_state($jumlah);
+$sql = 'SELECT b.id_booking, b.kode, b.mulai, b.selesai, b.total_biaya, b.perlu_penawaran,
+            b.status, b.alasan_penolakan, b.alasan_pembatalan,
+            r.nama AS nama_ruangan, p.status AS status_pembayaran, p.batas_bayar,
+            x.id_rating, x.nilai AS nilai_rating,
+            t.checked_in_at, t.checked_out_at
         FROM booking b
         JOIN room r ON r.id_room = b.id_room
         LEFT JOIN booking_payment p ON p.id_booking = b.id_booking
         LEFT JOIN rating x ON x.id_booking = b.id_booking
-        LEFT JOIN booking_ticket t ON t.id_booking = b.id_booking
-        WHERE b.id_user = ?';
-$parameter = [$idUser];
-if ($statusFilter !== '') {
-    $sql .= ' AND b.status = ?';
-    $parameter[] = $statusFilter;
+        LEFT JOIN booking_ticket t ON t.id_booking = b.id_booking' . $whereSql
+    . ' ORDER BY b.created_at DESC, b.id_booking DESC';
+if ($pagination['batas'] !== null) {
+    $sql .= ' LIMIT ' . (int) $pagination['batas'] . ' OFFSET ' . (int) $pagination['offset'];
 }
-if ($errors === [] && $tanggalDari !== '') {
-    $sql .= ' AND DATE(b.mulai) >= ?';
-    $parameter[] = $tanggalDari;
-}
-if ($errors === [] && $tanggalSampai !== '') {
-    $sql .= ' AND DATE(b.mulai) <= ?';
-    $parameter[] = $tanggalSampai;
-}
-$sql .= ' ORDER BY b.created_at DESC, b.id_booking DESC';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($parameter);
 $daftarPemesanan = $stmt->fetchAll();
-
-$stmt = $pdo->prepare(
-    'SELECT COUNT(*) FROM booking_status_log l JOIN booking b ON b.id_booking = l.id_booking
-     WHERE b.id_user = ? AND l.dibaca = 0'
-);
-$stmt->execute([$idUser]);
-$notifikasi = (int) $stmt->fetchColumn();
+$filterPagination = [
+    'status' => $statusFilter === '' ? null : $statusFilter,
+    'dari' => $errors === [] && $tanggalDari !== '' ? $tanggalDari : null,
+    'sampai' => $errors === [] && $tanggalSampai !== '' ? $tanggalSampai : null,
+];
 
 halaman_mulai('Pemesanan saya', 'page-dashboard page-bookings', ['/assets/css/pages/dashboard.css', '/assets/css/pages/pemesanan.css']);
 ?>
 <div class="app">
-    <?= sidebar('pesanan', $notifikasi) ?>
+    <?= sidebar('pesanan') ?>
     <div class="app__main">
-        <?= topbar('Pemesanan saya', $notifikasi) ?>
+        <?= topbar('Pemesanan saya') ?>
         <main class="content">
             <div class="content__head">
                 <div>
@@ -92,7 +98,7 @@ halaman_mulai('Pemesanan saya', 'page-dashboard page-bookings', ['/assets/css/pa
                 <div class="booking-list-panel__head">
                     <div>
                         <h2 id="booking-list-title">Riwayat pemesanan</h2>
-                        <p><?= count($daftarPemesanan) ?> pemesanan ditemukan</p>
+                        <p><?= $jumlah ?> pemesanan ditemukan</p>
                     </div>
                 </div>
 
@@ -180,6 +186,7 @@ halaman_mulai('Pemesanan saya', 'page-dashboard page-bookings', ['/assets/css/pa
                             </tbody>
                         </table>
                     </div>
+                    <?= pagination_render($pagination, 'pemesanan', $filterPagination) ?>
                 <?php endif; ?>
             </section>
         </main>

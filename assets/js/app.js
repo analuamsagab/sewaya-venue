@@ -27,6 +27,83 @@
         }
     }
 
+    function areaToast() {
+        return document.querySelector('[data-toast-region]');
+    }
+
+    function aktifkanToast(toast) {
+        if (!toast || toast.dataset.toastSiap === '1') {
+            return;
+        }
+        toast.dataset.toastSiap = '1';
+
+        const tutup = () => {
+            if (toast.classList.contains('toast--keluar')) {
+                return;
+            }
+            toast.classList.add('toast--keluar');
+            window.setTimeout(() => toast.remove(), 180);
+        };
+
+        toast.querySelector('[data-toast-close]')?.addEventListener('click', tutup);
+        let timer = window.setTimeout(tutup, 5500);
+        toast.addEventListener('mouseenter', () => window.clearTimeout(timer));
+        toast.addEventListener('mouseleave', () => {
+            timer = window.setTimeout(tutup, 1800);
+        });
+    }
+
+    function tampilkanToast(pesan, variasi = 'success') {
+        const teks = String(pesan || '').trim();
+        const area = areaToast();
+        if (teks === '' || !area) {
+            return null;
+        }
+
+        const jenis = ['success', 'error', 'info'].includes(variasi) ? variasi : 'info';
+        const toast = document.createElement('div');
+        toast.className = 'toast toast--' + jenis;
+        toast.setAttribute('role', 'status');
+        toast.dataset.toast = '';
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'toast__icon';
+        iconWrap.innerHTML = '<svg class="icon icon--sm" aria-hidden="true"><use href="/assets/icons/sprite.svg#icon-'
+            + (jenis === 'error' ? 'circle-alert' : jenis === 'info' ? 'info' : 'check')
+            + '"></use></svg>';
+
+        const pesanEl = document.createElement('p');
+        pesanEl.className = 'toast__message';
+        pesanEl.textContent = teks;
+
+        const tutup = document.createElement('button');
+        tutup.className = 'toast__close';
+        tutup.type = 'button';
+        tutup.setAttribute('aria-label', 'Tutup notifikasi');
+        tutup.dataset.toastClose = '';
+        tutup.innerHTML = '<svg class="icon icon--sm" aria-hidden="true"><use href="/assets/icons/sprite.svg#icon-x"></use></svg>';
+
+        toast.append(iconWrap, pesanEl, tutup);
+        area.appendChild(toast);
+        aktifkanToast(toast);
+        return toast;
+    }
+
+    document.querySelectorAll('[data-toast]').forEach(aktifkanToast);
+    try {
+        const toastTertunda = sessionStorage.getItem('velora:toast');
+        if (toastTertunda) {
+            sessionStorage.removeItem('velora:toast');
+            const dataToast = JSON.parse(toastTertunda);
+            const sudahAdaToastServer = document.querySelectorAll('[data-toast]').length > 0;
+            if (!sudahAdaToastServer && dataToast && typeof dataToast.message === 'string') {
+                tampilkanToast(dataToast.message, dataToast.variant || 'success');
+            }
+        }
+    } catch (galat) {
+        // sessionStorage dapat tidak tersedia pada mode privat.
+    }
+
     function tampilkanAlert(form, pesan, variasi) {
         const kotak = form.querySelector('[data-form-alert]');
         if (!kotak) {
@@ -113,19 +190,122 @@
         return null;
     }
 
-    function tampilkanPesan(isian, pesan) {
-        const kotak = isian.closest('.field, .booking-field')?.querySelector('[data-pesan]') ?? null;
+    const selectorKendali = 'input, select, textarea';
 
+    function kendaliForm(form) {
+        return Array.from(form.elements).filter((isian) =>
+            isian && ['INPUT', 'SELECT', 'TEXTAREA'].includes(isian.tagName)
+        );
+    }
+
+    function tersembunyi(isian) {
+        return isian.type === 'hidden' || isian.hidden || isian.closest('[hidden]') !== null;
+    }
+
+    function namaDasar(nama) {
+        return nama.replace(/\[.*$/, '');
+    }
+
+    function cariKendali(form, nama) {
+        const dasar = namaDasar(nama);
+        return kendaliForm(form).filter((isian) =>
+            isian.name === nama || isian.dataset.errorName === nama
+            || (isian.name && namaDasar(isian.name) === dasar)
+        );
+    }
+
+    function kelompokIsian(isian, form) {
+        if (!isian.name || !['radio', 'checkbox'].includes(isian.type)) return [isian];
+        const kelompok = cariKendali(form, isian.name).filter((item) => !item.disabled && !tersembunyi(item));
+        const galatKelompokCheckbox = isian.type === 'checkbox'
+            && kelompok.some((item) => item.dataset.formErrorShown === '1');
+        return isian.type === 'radio' || galatKelompokCheckbox ? (kelompok.length ? kelompok : [isian]) : [isian];
+    }
+
+    function targetPesan(form, nama) {
+        return Array.from(document.querySelectorAll('[data-form-error-target]')).find((target) =>
+            target.dataset.formErrorTarget === nama
+            && (form.contains(target) || target.dataset.formErrorForm === form.id)
+        ) || null;
+    }
+
+    function wadahPesan(isian, kelompok = [isian]) {
+        const selectorKelompok = [
+            'fieldset', '.admin-room-layout-grid', '.rating-aspect-options',
+        ];
+        if (kelompok.length > 1) {
+            for (const selector of selectorKelompok) {
+                const wadah = isian.closest(selector);
+                if (wadah && kelompok.every((item) => wadah.contains(item))) return wadah;
+            }
+        }
+
+        return isian.closest(
+            '.field, .booking-field, .admin-service-field, .admin-room-field, .admin-room-upload, ' +
+            '.admin-room-check, .admin-service-check, .admin-service-toggle, ' +
+            '.admin-room-layout-option__capacity-label, label'
+        ) || isian.parentElement;
+    }
+
+    function nodePesan(wadah) {
+        if (!wadah) return null;
+        let node = wadah.querySelector('[data-pesan], [data-rating-error], [data-form-field-error], [data-form-error-target]');
+        if (node) return node;
+
+        node = document.createElement('small');
+        node.className = 'form-field-error';
+        node.dataset.formFieldError = '';
+        node.setAttribute('aria-live', 'polite');
+        node.hidden = true;
+
+        if (wadah.matches('.admin-room-check, .admin-service-check, .admin-service-toggle, .admin-room-status-choice')) {
+            wadah.insertAdjacentElement('afterend', node);
+        } else {
+            wadah.append(node);
+        }
+        return node;
+    }
+
+    function tampilkanPesan(isian, pesan, kelompok = [isian]) {
+        const wadah = wadahPesan(isian, kelompok);
+        const kotak = nodePesan(wadah);
         if (pesan !== null) {
-            isian.setAttribute('aria-invalid', 'true');
             if (kotak) {
+                if (!kotak.id) kotak.id = 'form-error-' + Math.random().toString(36).slice(2, 10);
                 kotak.textContent = pesan;
                 kotak.hidden = false;
             }
+            kelompok.forEach((kendali) => {
+                kendali.setAttribute('aria-invalid', 'true');
+                if (kotak) {
+                    const describedBy = (kendali.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+                    if (!describedBy.includes(kotak.id)) {
+                        kendali.setAttribute('aria-describedby', [...describedBy, kotak.id].join(' '));
+                        kendali.dataset.formErrorDescribedbyAdded = kotak.id;
+                    }
+                    kendali.setAttribute('aria-errormessage', kotak.id);
+                    kendali.dataset.formErrorId = kotak.id;
+                }
+                kendali.dataset.formErrorShown = '1';
+            });
             return false;
         }
 
-        isian.removeAttribute('aria-invalid');
+        kelompok.forEach((kendali) => {
+            kendali.removeAttribute('aria-invalid');
+            const errorId = kendali.dataset.formErrorId;
+            const addedDescription = kendali.dataset.formErrorDescribedbyAdded;
+            if (addedDescription) {
+                const descriptions = (kendali.getAttribute('aria-describedby') || '')
+                    .split(/\s+/).filter((id) => id && id !== addedDescription);
+                if (descriptions.length) kendali.setAttribute('aria-describedby', descriptions.join(' '));
+                else kendali.removeAttribute('aria-describedby');
+                delete kendali.dataset.formErrorDescribedbyAdded;
+            }
+            if (errorId && kendali.getAttribute('aria-errormessage') === errorId) kendali.removeAttribute('aria-errormessage');
+            delete kendali.dataset.formErrorId;
+            delete kendali.dataset.formErrorShown;
+        });
         if (kotak) {
             kotak.textContent = '';
             kotak.hidden = true;
@@ -133,48 +313,141 @@
         return true;
     }
 
+    function pesanValiditas(isian) {
+        const valid = isian.validity;
+        if (!valid || valid.valid) return null;
+        if (valid.valueMissing) {
+            if (isian.type === 'checkbox') return 'Centang pilihan ini untuk melanjutkan.';
+            if (isian.type === 'radio') return 'Pilih salah satu opsi.';
+            if (isian.type === 'file') return 'Pilih berkas yang diminta.';
+            if (isian.tagName === 'SELECT') return 'Pilih salah satu opsi.';
+            return isian.dataset.requiredError || 'Field ini wajib diisi.';
+        }
+        if (valid.typeMismatch) return isian.type === 'email' ? 'Masukkan alamat email yang valid.' : 'Format isian belum benar.';
+        if (valid.tooShort) return 'Isian minimal ' + isian.minLength + ' karakter.';
+        if (valid.tooLong) return 'Isian maksimal ' + isian.maxLength + ' karakter.';
+        if (valid.rangeUnderflow) return 'Nilai minimal ' + isian.min + '.';
+        if (valid.rangeOverflow) return 'Nilai maksimal ' + isian.max + '.';
+        if (valid.stepMismatch) return 'Gunakan kelipatan ' + isian.step + '.';
+        if (valid.patternMismatch) return isian.dataset.patternError || 'Format isian belum sesuai.';
+        if (valid.badInput) return 'Masukkan nilai dengan format yang benar.';
+        return isian.validationMessage || 'Periksa kembali isian ini.';
+    }
+
+    function pesanKendali(isian, form) {
+        const namaValidasi = isian.dataset.validasi;
+        const kosongOpsional = !isian.required && (isian.value || '') === '';
+        if (namaValidasi && !kosongOpsional) {
+            const pesan = pesanValidasi(namaValidasi, isian.value || '', form);
+            if (pesan !== null) return pesan;
+        }
+        return pesanValiditas(isian);
+    }
+
     function periksaIsian(isian, paksa) {
-        const nama = isian.dataset.validasi;
-        if (!nama) {
+        const form = isian.form;
+        if (!form || !isian.willValidate || isian.disabled) return true;
+        if (tersembunyi(isian)) {
+            if (isian.dataset.formErrorShown === '1') tampilkanPesan(isian, null);
             return true;
         }
+        if (!paksa && isian.dataset.sentuh !== '1' && isian.dataset.formErrorShown !== '1') return true;
 
-        const kosong = isian.value.trim() === '';
-
-        // Jangan menegur kolom yang belum disentuh dan masih kosong.
-        if (!paksa && kosong && isian.dataset.sentuh !== '1') {
-            return true;
+        const kelompok = kelompokIsian(isian, form);
+        if (kelompok.length > 1) {
+            const tidakValid = kelompok.find((item) => item.willValidate && !item.validity.valid);
+            return tampilkanPesan(isian, tidakValid ? pesanKendali(tidakValid, form) : null, kelompok);
         }
-
-        return tampilkanPesan(isian, pesanValidasi(nama, isian.value, isian.form));
+        return tampilkanPesan(isian, pesanKendali(isian, form));
     }
 
     function validasiSemua(form) {
         let benar = true;
-
-        form.querySelectorAll('input[data-validasi]').forEach((isian) => {
-            if (!periksaIsian(isian, true)) {
-                benar = false;
-            }
+        const sudahDiperiksa = new Set();
+        kendaliForm(form).forEach((isian) => {
+            if (!isian.willValidate || isian.disabled || tersembunyi(isian)) return;
+            const kunci = isian.type === 'radio' && isian.name ? 'radio:' + isian.name : isian;
+            if (sudahDiperiksa.has(kunci)) return;
+            sudahDiperiksa.add(kunci);
+            if (!periksaIsian(isian, true)) benar = false;
         });
-
         return benar;
     }
 
-    document.querySelectorAll('form[data-ajax] input[data-validasi]').forEach((isian) => {
-        const form = isian.form;
-
-        isian.addEventListener('input', () => {
-            periksaIsian(isian, false);
-
-            if (isian.name === 'password' || isian.name === 'password_baru') {
-                const ulangi = form.elements.namedItem('ulangi_password');
-                if (ulangi && ulangi.value !== '') {
-                    periksaIsian(ulangi, false);
-                }
+    function bersihkanGalat(form) {
+        kendaliForm(form).forEach((isian) => {
+            if (isian.dataset.formErrorShown !== '1' && isian.getAttribute('aria-invalid') !== 'true') return;
+            tampilkanPesan(isian, null, kelompokIsian(isian, form));
+        });
+        document.querySelectorAll('[data-form-error-target]').forEach((target) => {
+            if (form.contains(target) || target.dataset.formErrorForm === form.id) {
+                target.textContent = '';
+                target.hidden = true;
             }
         });
+    }
 
+    function terapkanGalat(form, galat) {
+        const belumDipetakan = [];
+        if (!galat || typeof galat !== 'object') return belumDipetakan;
+        Object.entries(galat).forEach(([nama, pesan]) => {
+            if (typeof pesan !== 'string' || pesan === '') return;
+            const kelompok = cariKendali(form, nama).filter((isian) => !isian.disabled && !tersembunyi(isian));
+            if (kelompok.length === 0) {
+                const target = targetPesan(form, nama);
+                if (target) {
+                    if (!target.id) target.id = 'form-error-' + Math.random().toString(36).slice(2, 10);
+                    target.textContent = pesan;
+                    target.hidden = false;
+                } else {
+                    belumDipetakan.push(pesan);
+                }
+                return;
+            }
+            tampilkanPesan(kelompok[0], pesan, kelompok);
+        });
+        return belumDipetakan;
+    }
+
+    function fokusGalatPertama(form) {
+        const pertama = kendaliForm(form).find((isian) => isian.getAttribute('aria-invalid') === 'true' && !tersembunyi(isian));
+        if (pertama) {
+            const selectorFokus = pertama.dataset.errorFocus;
+            const tujuan = selectorFokus ? (form.querySelector(selectorFokus) || document.querySelector(selectorFokus)) : pertama;
+            tujuan?.focus({ preventScroll: true });
+            (tujuan || pertama).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    window.VeloraFormValidation = {
+        apply: terapkanGalat,
+        clear: bersihkanGalat,
+        focusFirst: fokusGalatPertama,
+        show: (form, nama, pesan) => {
+            const kelompok = cariKendali(form, nama).filter((isian) => !isian.disabled && !tersembunyi(isian));
+            return kelompok.length ? tampilkanPesan(kelompok[0], pesan, kelompok) : false;
+        },
+        validate: (form) => validasiSemua(form),
+    };
+
+    document.querySelectorAll('form[data-ajax], form[data-rating-form], form[data-ticket-scan-form], form[data-ticket-finish-form]')
+        .forEach((form) => { form.noValidate = true; });
+
+    document.querySelectorAll(selectorKendali).forEach((isian) => {
+        const form = isian.form;
+        if (!form || !(form.hasAttribute('data-ajax') || form.hasAttribute('data-rating-form')
+            || form.hasAttribute('data-ticket-scan-form') || form.hasAttribute('data-ticket-finish-form'))) return;
+
+        isian.addEventListener('input', () => {
+            if (isian.dataset.sentuh === '1' || isian.dataset.formErrorShown === '1') periksaIsian(isian, false);
+            if (isian.name === 'password' || isian.name === 'password_baru') {
+                const ulangi = form.elements.namedItem('ulangi_password');
+                if (ulangi && ulangi.value !== '') periksaIsian(ulangi, true);
+            }
+        });
+        isian.addEventListener('change', () => {
+            if (isian.dataset.sentuh === '1' || isian.dataset.formErrorShown === '1') periksaIsian(isian, false);
+        });
         isian.addEventListener('blur', () => {
             isian.dataset.sentuh = '1';
             periksaIsian(isian, false);
@@ -195,13 +468,7 @@
                 return;
             }
 
-            form.querySelectorAll('[aria-invalid="true"]').forEach((el) => {
-                el.removeAttribute('aria-invalid');
-            });
-            form.querySelectorAll('[data-pesan]').forEach((kotak) => {
-                kotak.hidden = true;
-                kotak.textContent = '';
-            });
+            bersihkanGalat(form);
             tampilkanAlert(form, '', 'info');
             const bantuanAkunNonaktif = form.querySelector('[data-account-inactive-help]');
             if (bantuanAkunNonaktif) {
@@ -210,6 +477,7 @@
 
             if (!validasiSemua(form)) {
                 tampilkanAlert(form, 'Periksa kembali isian Anda.', 'error');
+                fokusGalatPertama(form);
                 return;
             }
 
@@ -257,32 +525,31 @@
 
                     const akunNonaktif = form.hasAttribute('data-auth-login')
                         && /akun anda tidak aktif/i.test(hasil.message || '');
-                    const rincianGalat = hasil.errors && typeof hasil.errors === 'object'
-                        ? Object.values(hasil.errors).filter((pesan) => typeof pesan === 'string' && pesan !== '')
-                        : [];
-                    const pesanGalat = form.classList.contains('auth__form')
-                        ? (hasil.message || 'Terjadi kesalahan.')
-                        : [hasil.message || 'Terjadi kesalahan.', ...rincianGalat].join(' ');
-                    tampilkanAlert(form, pesanGalat, akunNonaktif ? 'info' : 'error');
+                    const galatTakTerpetakan = terapkanGalat(form, hasil.errors);
+                    const pesanGalat = [hasil.message || 'Terjadi kesalahan.', ...galatTakTerpetakan].join(' ');
+                    const kotakGalat = tampilkanAlert(form, pesanGalat, akunNonaktif ? 'info' : 'error');
+                    if (!kotakGalat) {
+                        tampilkanToast(pesanGalat, akunNonaktif ? 'info' : 'error');
+                    }
                     if (bantuanAkunNonaktif) {
                         bantuanAkunNonaktif.hidden = !akunNonaktif;
                     }
 
-                    if (hasil.errors) {
-                        Object.keys(hasil.errors).forEach((nama) => {
-                            const isian = form.elements.namedItem(nama);
-                            if (!isian || !isian.setAttribute || isian.type === 'hidden' || isian.hidden) {
-                                return;
-                            }
-
-                            tampilkanPesan(isian, String(hasil.errors[nama]));
-                        });
-                        form.querySelector('[aria-invalid="true"]')?.focus({ preventScroll: true });
-                    }
+                    fokusGalatPertama(form);
                     return;
                 }
 
                 if (hasil.data && hasil.data.redirect) {
+                    if (hasil.message) {
+                        try {
+                            sessionStorage.setItem('velora:toast', JSON.stringify({
+                                message: hasil.message,
+                                variant: 'success',
+                            }));
+                        } catch (galat) {
+                            // Abaikan bila sessionStorage tidak tersedia.
+                        }
+                    }
                     window.location.href = hasil.data.redirect;
                     return;
                 }
@@ -317,21 +584,32 @@
                     return;
                 }
 
-                const kotak = tampilkanAlert(form, hasil.message || 'Berhasil.', 'success');
-
-                if (kotak && hasil.data && hasil.data.reset_url) {
-                    const tautan = document.createElement('a');
-                    tautan.href = hasil.data.reset_url;
-                    tautan.textContent = 'Buka tautan reset';
-                    kotak.append(' ');
-                    kotak.appendChild(tautan);
+                const resetUrl = hasil.data && typeof hasil.data.reset_url === 'string'
+                    ? hasil.data.reset_url
+                    : '';
+                if (resetUrl !== '') {
+                    const kotak = tampilkanAlert(form, hasil.message || 'Berhasil.', 'success');
+                    if (kotak) {
+                        const tautan = document.createElement('a');
+                        tautan.href = resetUrl;
+                        tautan.textContent = 'Buka tautan reset';
+                        kotak.append(' ');
+                        kotak.appendChild(tautan);
+                    } else {
+                        tampilkanToast(hasil.message || 'Berhasil.', 'success');
+                    }
+                } else {
+                    tampilkanToast(hasil.message || 'Berhasil.', 'success');
                 }
 
                 if (form.dataset.reset !== undefined) {
                     form.reset();
                 }
             } catch (galat) {
-                tampilkanAlert(form, 'Tidak dapat menghubungi server. Coba lagi.', 'error');
+                const kotakGalat = tampilkanAlert(form, 'Tidak dapat menghubungi server. Coba lagi.', 'error');
+                if (!kotakGalat) {
+                    tampilkanToast('Tidak dapat menghubungi server. Coba lagi.', 'error');
+                }
             } finally {
                 form.dataset.sibuk = '';
                 if (tombolKirim) {
@@ -1441,6 +1719,7 @@
 
         const pasangFile = (file) => {
             if (!file || !uploadInput) return false;
+            window.VeloraFormValidation?.clear(uploadForm);
             if (!['image/jpeg', 'image/png'].includes(file.type)) {
                 kosongkanFile();
                 pulihkanPratinjau();
@@ -1472,6 +1751,7 @@
         };
 
         const mulaiKamera = async () => {
+            window.VeloraFormValidation?.clear(uploadForm);
             kosongkanFile();
             pulihkanPratinjau();
             if (chooseInput) chooseInput.value = '';
@@ -1516,6 +1796,7 @@
 
         const resetDialog = () => {
             hentikanKamera();
+            window.VeloraFormValidation?.clear(uploadForm);
             kosongkanFile();
             if (preview) preview.replaceChildren(...previewSemula.map((node) => node.cloneNode(true)));
             if (currentLabel) currentLabel.textContent = labelSemula;
@@ -1683,8 +1964,11 @@
                     if (notice) notice.textContent = 'Pembayaran berhasil disimulasikan. Pemesanan Anda sudah lunas.';
                     if (countdown) countdown.textContent = 'Pembayaran berhasil';
                     form?.setAttribute('hidden', '');
+                    panel.querySelector('[data-payment-qr-view]')?.setAttribute('hidden', '');
                     panel.querySelector('.qris-code')?.setAttribute('hidden', '');
+                    panel.querySelector('.qris-placeholder')?.setAttribute('hidden', '');
                     panel.querySelector('.payment-simulation-link')?.setAttribute('hidden', '');
+                    panel.querySelector('[data-payment-success]')?.removeAttribute('hidden');
                     if (statusPill) {
                         statusPill.className = 'pill pill--approved';
                         statusPill.textContent = 'Lunas';
@@ -1702,7 +1986,9 @@
                     }
                     if (countdown) countdown.textContent = 'Waktu pembayaran berakhir';
                     form?.setAttribute('hidden', '');
+                    panel.querySelector('[data-payment-qr-view]')?.setAttribute('hidden', '');
                     panel.querySelector('.qris-code')?.setAttribute('hidden', '');
+                    panel.querySelector('.qris-placeholder')?.setAttribute('hidden', '');
                     panel.querySelector('.payment-simulation-link')?.setAttribute('hidden', '');
                     if (statusPill) {
                         statusPill.className = 'pill pill--cancelled';
@@ -1838,5 +2124,83 @@
         const idLaporan = element.dataset.markReportRead || '';
         if (!idLaporan) return;
         kirim('/api/pelaporan.php?action=tandai-dibaca', { id_laporan: idLaporan }).catch(() => {});
+    });
+
+    /* ---------- Tandai notifikasi sudah dibaca saat item dibuka ---------- */
+    document.querySelectorAll('[data-notif-link]').forEach((tautan) => {
+        tautan.addEventListener('click', async (peristiwa) => {
+            if (peristiwa.defaultPrevented
+                || peristiwa.button !== 0
+                || peristiwa.metaKey
+                || peristiwa.ctrlKey
+                || peristiwa.shiftKey
+                || peristiwa.altKey) {
+                return;
+            }
+
+            const tipe = tautan.dataset.notifTipe || '';
+            const idLog = tautan.dataset.notifId || '';
+            const tujuan = tautan.href;
+            if (!tipe || !idLog || !tujuan) return;
+
+            peristiwa.preventDefault();
+            try {
+                await kirim('/api/notifikasi.php?action=tandai-dibaca', { tipe, id_log: idLog });
+            } catch (galat) {
+                // Tetap buka halaman tujuan meski penandaan gagal.
+            }
+            window.location.href = tujuan;
+        });
+    });
+
+    /* ---------- Pratinjau gambar unggahan ---------- */
+    const pasangPratinjauGambar = (input, area) => {
+        if (!input || !area) {
+            return;
+        }
+
+        const bersihkanPratinjau = () => {
+            area.querySelectorAll('img[data-preview-url]').forEach((image) => {
+                URL.revokeObjectURL(image.dataset.previewUrl || '');
+            });
+            area.replaceChildren();
+            area.hidden = true;
+        };
+
+        const renderPratinjau = () => {
+            bersihkanPratinjau();
+            const daftar = Array.from(input.files || []).filter((file) => (
+                file.type && file.type.startsWith('image/')
+            ));
+            daftar.forEach((file) => {
+                const url = URL.createObjectURL(file);
+                const item = document.createElement('figure');
+                item.className = 'upload-preview__item';
+
+                const image = document.createElement('img');
+                image.src = url;
+                image.alt = 'Pratinjau ' + file.name;
+                image.dataset.previewUrl = url;
+
+                const caption = document.createElement('figcaption');
+                caption.textContent = file.name;
+
+                item.append(image, caption);
+                area.appendChild(item);
+            });
+            area.hidden = daftar.length === 0;
+        };
+
+        input.addEventListener('change', renderPratinjau);
+        input.form?.addEventListener('reset', () => window.setTimeout(bersihkanPratinjau, 0));
+    };
+
+    pasangPratinjauGambar(
+        document.getElementById('room-photo-input'),
+        document.querySelector('[data-room-photo-preview]')
+    );
+    document.querySelectorAll('[data-report-proof]').forEach((input) => {
+        const area = input.closest('form')?.querySelector('[data-report-proof-preview]');
+        pasangPratinjauGambar(input, area);
     });
 })();

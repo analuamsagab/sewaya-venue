@@ -6,16 +6,13 @@ header('Cache-Control: no-store, private');
 
 $pdo = db();
 $tab = is_string($_GET['tab'] ?? null) ? (string) $_GET['tab'] : 'tagihan';
-if (!in_array($tab, ['tagihan', 'denda', 'qris'], true)) {
+if (!in_array($tab, ['tagihan', 'denda'], true)) {
     $tab = 'tagihan';
 }
 $filter = is_string($_GET['status'] ?? null) ? (string) $_GET['status'] : 'semua';
 if (!in_array($filter, ['semua', 'belum', 'menunggu', 'lunas'], true)) {
     $filter = 'semua';
 }
-
-$qris = pembayaran_qris_pengaturan($pdo);
-$qrisUrl = pembayaran_qris_gambar_url($qris['gambar']);
 
 $ringkasanTagihan = $pdo->query(
     "SELECT COUNT(*) AS total,
@@ -27,12 +24,10 @@ $ringkasanTagihan = $pdo->query(
 
 $judulHalaman = match ($tab) {
     'denda' => 'Denda & Ganti Rugi',
-    'qris' => 'Pengaturan QRIS',
     default => 'Pengelolaan Pembayaran',
 };
 $leadHalaman = match ($tab) {
     'denda' => 'Catat pembayaran sanksi yang sudah ditetapkan dari laporan admin.',
-    'qris' => 'Kelola nama merchant dan gambar QRIS yang ditampilkan kepada pengguna.',
     default => 'Pantau status tagihan pemesanan, riwayat pembayaran, dan pembayaran denda secara terpisah.',
 };
 
@@ -45,33 +40,45 @@ if ($filter === 'belum') {
 } elseif ($filter === 'lunas') {
     $kondisi[] = "p.status = 'Lunas'";
 }
-$sql =
-    'SELECT p.id_payment, p.nominal, p.status, p.batas_bayar, p.lunas_at,
-            b.id_booking, b.kode, b.status AS status_booking, b.mulai, b.selesai,
-            u.nama_lengkap AS nama_pemesan, r.nama AS nama_ruangan
-     FROM booking_payment p
+$dariTagihan =
+    ' FROM booking_payment p
      JOIN booking b ON b.id_booking = p.id_booking
      JOIN users u ON u.id_user = b.id_user
      JOIN room r ON r.id_room = b.id_room';
-if ($kondisi !== []) {
-    $sql .= ' WHERE ' . implode(' AND ', $kondisi);
+$whereTagihan = $kondisi === [] ? '' : ' WHERE ' . implode(' AND ', $kondisi);
+$stmt = $pdo->prepare('SELECT COUNT(*) ' . $dariTagihan . $whereTagihan);
+$stmt->execute($parameter);
+$jumlahTagihan = (int) $stmt->fetchColumn();
+$paginationTagihan = pagination_state($jumlahTagihan);
+$sql =
+    'SELECT p.id_payment, p.nominal, p.status, p.batas_bayar, p.lunas_at,
+            b.id_booking, b.kode, b.status AS status_booking, b.mulai, b.selesai,
+            u.nama_lengkap AS nama_pemesan, r.nama AS nama_ruangan'
+    . $dariTagihan . $whereTagihan
+    . ' ORDER BY p.created_at DESC, p.id_payment DESC';
+if ($paginationTagihan['batas'] !== null) {
+    $sql .= ' LIMIT ' . (int) $paginationTagihan['batas'] . ' OFFSET ' . (int) $paginationTagihan['offset'];
 }
-$sql .= ' ORDER BY p.created_at DESC, p.id_payment DESC LIMIT 100';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($parameter);
 $daftarTagihan = $stmt->fetchAll();
 
-$daftarDenda = $pdo->query(
-    'SELECT d.id_denda, d.nominal, d.alasan, d.status, d.created_at, d.lunas_at,
-            l.kode AS kode_laporan, l.kategori, b.kode AS kode_booking,
-            u.nama_lengkap AS nama_pengguna
-     FROM denda d
+$dariDenda =
+    ' FROM denda d
      JOIN laporan l ON l.id_laporan = d.id_laporan
      JOIN users u ON u.id_user = d.id_user
-     LEFT JOIN booking b ON b.id_booking = l.id_booking
-     ORDER BY FIELD(d.status, \'Belum Dibayar\', \'Lunas\'), d.created_at DESC
-     LIMIT 100'
-)->fetchAll();
+     LEFT JOIN booking b ON b.id_booking = l.id_booking';
+$jumlahDenda = (int) $pdo->query('SELECT COUNT(*) ' . $dariDenda)->fetchColumn();
+$paginationDenda = pagination_state($jumlahDenda);
+$sqlDenda = 'SELECT d.id_denda, d.nominal, d.alasan, d.status, d.created_at, d.lunas_at,
+            l.kode AS kode_laporan, l.kategori, b.kode AS kode_booking,
+            u.nama_lengkap AS nama_pengguna'
+    . $dariDenda
+    . ' ORDER BY FIELD(d.status, \'Belum Dibayar\', \'Lunas\'), d.created_at DESC';
+if ($paginationDenda['batas'] !== null) {
+    $sqlDenda .= ' LIMIT ' . (int) $paginationDenda['batas'] . ' OFFSET ' . (int) $paginationDenda['offset'];
+}
+$daftarDenda = $pdo->query($sqlDenda)->fetchAll();
 
 halaman_mulai(
     $judulHalaman,
@@ -113,7 +120,6 @@ halaman_mulai(
             <nav class="eval-tabs" aria-label="Bagian pembayaran">
                 <a class="eval-tab<?= $tab === 'tagihan' ? ' is-active' : '' ?>" href="<?= e(url('admin-pembayaran', ['tab' => 'tagihan'])) ?>" <?= $tab === 'tagihan' ? 'aria-current="page"' : '' ?>>Tagihan Pemesanan</a>
                 <a class="eval-tab<?= $tab === 'denda' ? ' is-active' : '' ?>" href="<?= e(url('admin-pembayaran', ['tab' => 'denda'])) ?>" <?= $tab === 'denda' ? 'aria-current="page"' : '' ?>>Denda &amp; Ganti Rugi</a>
-                <a class="eval-tab<?= $tab === 'qris' ? ' is-active' : '' ?>" href="<?= e(url('admin-pembayaran', ['tab' => 'qris'])) ?>" <?= $tab === 'qris' ? 'aria-current="page"' : '' ?>>Pengaturan QRIS</a>
             </nav>
 
             <?= flash_render() ?>
@@ -127,7 +133,7 @@ halaman_mulai(
 
                 <div class="eval-section-head">
                     <div><h2>Daftar Pembayaran</h2><p>Pembayaran pemesanan dicatat otomatis melalui QRIS simulasi.</p></div>
-                    <span class="report-list-count">Menampilkan <?= count($daftarTagihan) ?> tagihan</span>
+                    <span class="report-list-count"><?= $jumlahTagihan ?> tagihan</span>
                 </div>
 
                 <nav class="admin-tabs" aria-label="Filter status pembayaran" style="border:0;padding:0 0 15px;">
@@ -162,6 +168,10 @@ halaman_mulai(
                                 </tbody>
                             </table>
                         </div>
+                        <?= pagination_render($paginationTagihan, 'admin-pembayaran', [
+                            'tab' => 'tagihan',
+                            'status' => $filter === 'semua' ? null : $filter,
+                        ]) ?>
                     <?php endif; ?>
                 </section>
 
@@ -173,6 +183,7 @@ halaman_mulai(
 
                 <div class="eval-section-head">
                     <div><h2>Daftar Denda &amp; Ganti Rugi</h2><p>Sanksi yang telah ditetapkan berdasarkan laporan.</p></div>
+                    <span class="report-list-count"><?= $jumlahDenda ?> denda</span>
                 </div>
 
                 <section class="eval-panel eval-table-panel">
@@ -204,58 +215,9 @@ halaman_mulai(
                                 </tbody>
                             </table>
                         </div>
+                        <?= pagination_render($paginationDenda, 'admin-pembayaran', ['tab' => 'denda']) ?>
                     <?php endif; ?>
                 </section>
-
-            <?php else: ?>
-                <div class="eval-qris-grid">
-                    <section class="eval-panel">
-                        <div class="eval-panel__title">
-                            <div><h2>Informasi QRIS Aktif</h2><p>Informasi ini digunakan untuk simulasi; sistem tidak terhubung ke payment gateway.</p></div>
-                        </div>
-                        <dl class="eval-qris-facts">
-                            <div><dt>Nama merchant</dt><dd><?= e($qris['nama_merchant']) ?></dd></div>
-                            <div><dt>Gambar QRIS</dt><dd><?= $qrisUrl !== null ? e(basename($qris['gambar'])) : 'Belum diunggah' ?></dd></div>
-                            <div><dt>Terakhir diperbarui</dt><dd><?= e(admin_evaluasi_waktu($qris['diperbarui'])) ?></dd></div>
-                        </dl>
-
-                        <form class="profile-form eval-qris-form" method="post" action="/api/admin-pembayaran.php?action=qris-simpan" enctype="multipart/form-data" data-ajax novalidate>
-                            <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
-                            <?= kolom_input([
-                                'name' => 'nama_merchant',
-                                'label' => 'Nama merchant',
-                                'nilai' => $qris['nama_merchant'],
-                                'maks' => 100,
-                                'wajib' => true,
-                                'hint' => 'Nama ini tampil pada halaman pembayaran pengguna.',
-                            ]) ?>
-                            <div class="field">
-                                <label class="field__label" for="gambar_qris">Gambar QRIS</label>
-                                <input class="input" id="gambar_qris" name="gambar_qris" type="file" accept="image/jpeg,image/png,image/webp">
-                                <p class="field__hint">JPG, PNG, atau WebP maksimal 2 MB.<?= $qrisUrl !== null ? ' Biarkan kosong untuk mempertahankan gambar saat ini.' : ' Gambar wajib diunggah sebelum QRIS dapat ditampilkan.' ?></p>
-                            </div>
-                            <div class="profile-form__footer">
-                                <div class="profile-form__alert" data-form-alert role="alert" hidden></div>
-                                <div class="profile-form__actions">
-                                    <button class="btn btn--primary" type="submit">Simpan Informasi QRIS</button>
-                                </div>
-                            </div>
-                        </form>
-                    </section>
-
-                    <aside class="eval-panel">
-                        <div class="eval-panel__title"><div><h2>Pratinjau untuk Pengguna</h2><p>Nama merchant dan gambar tampil di halaman pembayaran.</p></div></div>
-                        <div class="eval-qris-preview">
-                            <strong><?= e($qris['nama_merchant']) ?></strong>
-                            <?php if ($qrisUrl !== null): ?>
-                                <img src="<?= e($qrisUrl) ?>" alt="Pratinjau gambar QRIS merchant">
-                            <?php else: ?>
-                                <span class="eval-qris-preview__placeholder"><?= ikon('qr-code', 'icon icon--lg') ?></span>
-                            <?php endif; ?>
-                            <small>ILUSTRASI QRIS SIMULASI<br>Tidak dapat digunakan untuk transaksi nyata.</small>
-                        </div>
-                    </aside>
-                </div>
             <?php endif; ?>
         </main>
     </div>

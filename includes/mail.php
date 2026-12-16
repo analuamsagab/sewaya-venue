@@ -67,8 +67,16 @@ function velora_smtp_tulis(mixed $socket, string $data): void
  * Kirim email multipart melalui SMTP tanpa library eksternal.
  *
  * @param array<string, mixed> $smtp
+ * @param list<array{cid:string, filename:string, mime:string, content:string}> $inlineImages
  */
-function velora_smtp_kirim(array $smtp, string $penerima, string $subjek, string $teks, string $html): void
+function velora_smtp_kirim(
+    array $smtp,
+    string $penerima,
+    string $subjek,
+    string $teks,
+    string $html,
+    array $inlineImages = []
+): void
 {
     $host = trim((string) ($smtp['host'] ?? ''));
     $port = (int) ($smtp['port'] ?? 587);
@@ -187,13 +195,11 @@ function velora_smtp_kirim(array $smtp, string $penerima, string $subjek, string
             'To: <' . $penerima . '>',
             'Subject: =?UTF-8?B?' . base64_encode($subjekAman) . '?=',
             'MIME-Version: 1.0',
-            'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
         ];
 
         $teks = str_replace(["\r\n", "\r"], "\n", $teks);
         $html = str_replace(["\r\n", "\r"], "\n", $html);
-        $isi = implode("\r\n", $headers) . "\r\n\r\n"
-            . '--' . $boundary . "\r\n"
+        $kontenAlternatif = '--' . $boundary . "\r\n"
             . "Content-Type: text/plain; charset=UTF-8\r\n"
             . "Content-Transfer-Encoding: 8bit\r\n\r\n"
             . str_replace("\n", "\r\n", $teks) . "\r\n"
@@ -202,6 +208,39 @@ function velora_smtp_kirim(array $smtp, string $penerima, string $subjek, string
             . "Content-Transfer-Encoding: 8bit\r\n\r\n"
             . str_replace("\n", "\r\n", $html) . "\r\n"
             . '--' . $boundary . "--\r\n";
+
+        if ($inlineImages === []) {
+            $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
+            $isi = implode("\r\n", $headers) . "\r\n\r\n" . $kontenAlternatif;
+        } else {
+            $relatedBoundary = $boundary . '_related';
+            $headers[] = 'Content-Type: multipart/related; boundary="' . $relatedBoundary
+                . '"; type="multipart/alternative"';
+            $isi = implode("\r\n", $headers) . "\r\n\r\n"
+                . '--' . $relatedBoundary . "\r\n"
+                . 'Content-Type: multipart/alternative; boundary="' . $boundary . "\"\r\n\r\n"
+                . $kontenAlternatif;
+
+            foreach ($inlineImages as $gambar) {
+                $cid = preg_match('/^[A-Za-z0-9._@-]{1,100}$/', $gambar['cid']) === 1
+                    ? $gambar['cid']
+                    : '';
+                $namaFile = preg_replace('/[^A-Za-z0-9._-]/', '-', $gambar['filename']) ?? 'tiket.png';
+                $mime = in_array($gambar['mime'], ['image/svg+xml', 'image/png'], true)
+                    ? $gambar['mime']
+                    : 'application/octet-stream';
+                if ($cid === '') {
+                    throw new RuntimeException('Content-ID gambar email tidak valid.');
+                }
+                $isi .= '--' . $relatedBoundary . "\r\n"
+                    . 'Content-Type: ' . $mime . '; name="' . $namaFile . "\"\r\n"
+                    . "Content-Transfer-Encoding: base64\r\n"
+                    . 'Content-ID: <' . $cid . ">\r\n"
+                    . 'Content-Disposition: inline; filename="' . $namaFile . "\"\r\n\r\n"
+                    . chunk_split(base64_encode($gambar['content']), 76, "\r\n");
+            }
+            $isi .= '--' . $relatedBoundary . "--\r\n";
+        }
         $isi = preg_replace('/^\./m', '..', $isi) ?? $isi;
 
         velora_smtp_tulis($socket, $isi . ".\r\n");
@@ -248,5 +287,59 @@ function kirim_email_reset(string $email, string $token): void
         'Atur ulang kata sandi ' . $namaAplikasi,
         $teks,
         $html
+    );
+}
+
+/**
+ * @param array{id_ticket:int, id_booking:int, kode:string, nama_ruangan:string, nama_lengkap:string, email:string, mulai:string, selesai:string} $data
+ */
+function kirim_email_tiket(array $data, string $qrPng): void
+{
+    $smtp = config('smtp', []);
+    if (!is_array($smtp) || empty($smtp['enabled'])) {
+        throw new RuntimeException('SMTP belum diaktifkan.');
+    }
+
+    $namaAplikasi = nama_aplikasi();
+    $nama = $data['nama_lengkap'];
+    $kode = $data['kode'];
+    $tautan = url_absolut('detail-pemesanan', ['id' => $data['id_booking']]);
+    $tanggal = rentang_jadwal($data['mulai'], $data['selesai']);
+    $cid = 'velora-ticket-' . $data['id_ticket'] . '@velora.local';
+    $namaHtml = htmlspecialchars($namaAplikasi, ENT_QUOTES, 'UTF-8');
+    $userHtml = htmlspecialchars($nama, ENT_QUOTES, 'UTF-8');
+    $kodeHtml = htmlspecialchars($kode, ENT_QUOTES, 'UTF-8');
+    $ruanganHtml = htmlspecialchars($data['nama_ruangan'], ENT_QUOTES, 'UTF-8');
+    $jadwalHtml = htmlspecialchars($tanggal, ENT_QUOTES, 'UTF-8');
+    $tautanHtml = htmlspecialchars($tautan, ENT_QUOTES, 'UTF-8');
+    $cidHtml = htmlspecialchars($cid, ENT_QUOTES, 'UTF-8');
+
+    $teks = "Halo {$nama}, pembayaran pemesanan #{$kode} telah Lunas.\n\n"
+        . "Tiket masuk untuk Ruang {$data['nama_ruangan']}\nJadwal: {$tanggal}\n\n"
+        . "Tampilkan QR tiket terlampir kepada Admin VELORA. Tiket dapat dipindai kapan saja selama pemesanan Disetujui dan pembayaran Lunas, tanpa batas waktu jadwal. Tiket hanya dapat digunakan satu kali."
+        . "\n\nDetail pemesanan: {$tautan}\n\n"
+        . "QR hanya dapat divalidasi melalui scanner Admin di aplikasi VELORA.";
+    $html = '<!doctype html><html lang="id"><body>'
+        . '<h1>Tiket masuk ' . $namaHtml . '</h1>'
+        . '<p>Halo ' . $userHtml . ', pembayaran untuk pemesanan <strong>#' . $kodeHtml . '</strong> telah Lunas.</p>'
+        . '<p><strong>Ruang ' . $ruanganHtml . '</strong><br>' . $jadwalHtml . '</p>'
+        . '<p><img src="cid:' . $cidHtml . '" width="240" height="240" alt="QR tiket masuk VELORA"></p>'
+        . '<p>Tiket dapat dipindai kapan saja selama pemesanan Disetujui dan pembayaran Lunas, tanpa batas waktu jadwal. Tiket hanya dapat digunakan satu kali.</p>'
+        . '<p><a href="' . $tautanHtml . '">Buka detail pemesanan</a></p>'
+        . '<p>QR hanya dapat divalidasi melalui scanner Admin di aplikasi VELORA.</p>'
+        . '</body></html>';
+
+    velora_smtp_kirim(
+        $smtp,
+        $data['email'],
+        'Tiket masuk VELORA · Pemesanan #' . $kode,
+        $teks,
+        $html,
+        [[
+            'cid' => $cid,
+            'filename' => 'tiket-' . (preg_replace('/[^A-Za-z0-9_-]/', '-', $kode) ?? 'velora') . '.png',
+            'mime' => 'image/png',
+            'content' => $qrPng,
+        ]]
     );
 }

@@ -5,7 +5,7 @@ $pdo = db();
 $kategori = daftar_kategori_ruangan();
 $daftarFasilitas = daftar_fasilitas_ruangan();
 $rentangHarga = $pdo->query(
-    'SELECT MIN(harga_per_jam) AS harga_min, MAX(harga_per_jam) AS harga_max FROM room'
+    'SELECT MIN(harga_per_jam) AS harga_min, MAX(harga_per_jam) AS harga_max FROM room WHERE aktif = 1'
 )->fetch();
 $hargaBatasMin = max(0, (int) ($rentangHarga['harga_min'] ?? 0));
 $hargaBatasMax = max($hargaBatasMin + 10000, (int) ($rentangHarga['harga_max'] ?? 0));
@@ -92,7 +92,7 @@ if (!isset($urutanDiizinkan[$urut])) {
 }
 
 $filterPanel = $teksMasuk('f') === '1';
-$kondisi = [];
+$kondisi = ['r.aktif = 1'];
 $parameter = [];
 
 if ($q !== '') {
@@ -143,6 +143,7 @@ if ($kapasitasAktif !== []) {
 }
 
 foreach ($fasilitasAktif as $namaFasilitas) {
+    $kondisi[] = 'r.spesifikasi_terverifikasi = 1';
     $kondisi[] = 'JSON_CONTAINS(r.fasilitas, JSON_QUOTE(?))';
     $parameter[] = $namaFasilitas;
 }
@@ -156,11 +157,12 @@ $where = $kondisi === [] ? '' : ' WHERE ' . implode(' AND ', $kondisi);
 $stmt = $pdo->prepare('SELECT COUNT(*) FROM room r' . $where);
 $stmt->execute($parameter);
 $jumlahCocok = (int) $stmt->fetchColumn();
-$jumlahSemua = (int) $pdo->query('SELECT COUNT(*) FROM room')->fetchColumn();
+$jumlahSemua = (int) $pdo->query('SELECT COUNT(*) FROM room WHERE aktif = 1')->fetchColumn();
 
 $stmt = $pdo->prepare(
     'SELECT r.id_room, r.nama, r.deskripsi, r.kapasitas, r.kategori, r.lantai,
-            r.harga_per_jam, r.foto, r.status, r.luas, r.fasilitas
+            r.harga_per_jam, r.foto, r.status, r.luas, r.fasilitas,
+            r.spesifikasi_terverifikasi
      FROM room r' . $where . ' ORDER BY ' . $urutanDiizinkan[$urut]
 );
 $stmt->execute($parameter);

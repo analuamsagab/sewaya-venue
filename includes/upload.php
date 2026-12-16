@@ -17,7 +17,7 @@ const UPLOAD_MIME_MAP = [
  * @param array{name?: string, type?: string, tmp_name?: string, error?: int, size?: int} $file
  * @return array{ok: bool, path?: string, message?: string}
  */
-function simpan_gambar(array $file, string $folder = 'uploads'): array
+function simpan_gambar(array $file, string $folder = 'uploads', array $mimeDiizinkan = UPLOAD_MIME_MAP): array
 {
     $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 
@@ -38,17 +38,23 @@ function simpan_gambar(array $file, string $folder = 'uploads'): array
         return ['ok' => false, 'message' => 'Berkas tidak valid.'];
     }
 
-    if ($size <= 0 || $size > UPLOAD_MAX_BYTES) {
+    $ukuranAktual = filesize($tmp);
+    if ($size <= 0 || $size > UPLOAD_MAX_BYTES || $ukuranAktual === false || $ukuranAktual <= 0 || $ukuranAktual > UPLOAD_MAX_BYTES) {
         return ['ok' => false, 'message' => 'Ukuran gambar maksimal 2 MB.'];
     }
 
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
 
-    if (!is_string($mime) || !isset(UPLOAD_MIME_MAP[$mime])) {
-        return ['ok' => false, 'message' => 'Format harus JPG, PNG, atau WebP.'];
+    if (!is_string($mime) || !isset($mimeDiizinkan[$mime])) {
+        $format = match (array_keys($mimeDiizinkan)) {
+            ['image/jpeg', 'image/png'] => 'JPG atau PNG',
+            default => 'JPG, PNG, atau WebP',
+        };
+        return ['ok' => false, 'message' => 'Format harus ' . $format . '.'];
     }
 
-    if (@getimagesize($tmp) === false) {
+    $infoGambar = @getimagesize($tmp);
+    if ($infoGambar === false || ($infoGambar['mime'] ?? null) !== $mime) {
         return ['ok' => false, 'message' => 'Berkas bukan gambar yang valid.'];
     }
 
@@ -58,7 +64,7 @@ function simpan_gambar(array $file, string $folder = 'uploads'): array
         return ['ok' => false, 'message' => 'Folder penyimpanan tidak dapat dibuat.'];
     }
 
-    $nama = bin2hex(random_bytes(16)) . '.' . UPLOAD_MIME_MAP[$mime];
+    $nama = bin2hex(random_bytes(16)) . '.' . $mimeDiizinkan[$mime];
     $path = trim($folder, '/') . '/' . $nama;
 
     if (!move_uploaded_file($tmp, $dir . '/' . $nama)) {

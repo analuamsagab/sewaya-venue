@@ -1,0 +1,13 @@
+.room-gallery--single { grid-template-columns: minmax(0, 1fr); }
+.room-gallery--many { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: clamp(140px, 17vw, 230px); }
+.room-gallery--many .room-detail__photo { height: auto; min-height: 0; }
+.room-gallery--many .room-detail__photo--main { grid-column: span 2; grid-row: span 2; }
+.room-gallery--many .room-detail__photo img { width: 100%; height: 100%; object-fit: cover; }
+.room-layout-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.room-layout-options li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--bg-card); color: var(--ink-900); font-size: var(--text-xs); }
+.room-layout-options li span { color: var(--text-muted); }
+
+@media (max-width: 760px) {
+    .room-gallery--many { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(130px, 32vw, 210px); }
+    .room-gallery--many .room-detail__photo--main { grid-column: span 2; grid-row: span 1; }
+}

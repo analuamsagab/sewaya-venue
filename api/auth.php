@@ -49,7 +49,24 @@ switch ($aksi) {
         }
 
         unset($_SESSION['login_attempts']);
-        json_ok(['redirect' => url('dashboard')], 'Berhasil masuk.');
+        $draf = $_SESSION['draf_pemesanan'] ?? null;
+        $idRoomTujuan = is_array($draf)
+            ? pemesanan_integer($draf['id_room'] ?? null)
+            : false;
+        $tujuanSession = $_SESSION['tujuan_setelah_masuk'] ?? null;
+        unset($_SESSION['tujuan_setelah_masuk']);
+        $idBookingTujuan = is_array($tujuanSession) && ($tujuanSession['page'] ?? '') === 'detail-pemesanan'
+            ? pemesanan_integer($tujuanSession['id'] ?? null)
+            : false;
+        $roleMasuk = (string) (auth_user()['role'] ?? '');
+        $tujuan = in_array($roleMasuk, ['Admin', 'Superadmin'], true)
+            ? url('dashboard')
+            : ($idRoomTujuan !== false
+                ? url('ruangan', ['id' => $idRoomTujuan])
+                : ($idBookingTujuan !== false
+                    ? url('detail-pemesanan', ['id' => $idBookingTujuan])
+                    : url('dashboard')));
+        json_ok(['redirect' => $tujuan], 'Berhasil masuk.');
 
         // no break — json_ok menghentikan eksekusi.
     case 'register':
@@ -69,8 +86,8 @@ switch ($aksi) {
         if (!valid_telepon($telp)) {
             $galat['no_telp'] = 'Nomor telepon 8 sampai 13 angka.';
         }
-        if (strlen($password) < 6) {
-            $galat['password'] = 'Kata sandi minimal 6 karakter.';
+        if (!sandi_memenuhi_kebijakan($password)) {
+            $galat['password'] = pesan_kebijakan_sandi();
         }
         if ($password !== $ulangi) {
             $galat['ulangi_password'] = 'Ulangan kata sandi tidak sama.';
@@ -213,8 +230,8 @@ switch ($aksi) {
         if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
             $galat['token'] = 'Token tidak valid.';
         }
-        if (strlen($password) < 6) {
-            $galat['password'] = 'Kata sandi minimal 6 karakter.';
+        if (!sandi_memenuhi_kebijakan($password)) {
+            $galat['password'] = pesan_kebijakan_sandi();
         }
         if ($password !== $ulangi) {
             $galat['ulangi_password'] = 'Ulangan kata sandi tidak sama.';

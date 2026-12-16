@@ -3,9 +3,32 @@ declare(strict_types=1);
 
 auth_require();
 
+$rolePengguna = (string) (auth_user()['role'] ?? '');
+if ($rolePengguna === 'Admin') {
+    require APP_ROOT . '/pages/dashboard-admin.php';
+    exit;
+}
+if ($rolePengguna === 'Superadmin') {
+    require APP_ROOT . '/pages/dashboard-superadmin.php';
+    exit;
+}
+if ($rolePengguna !== 'User') {
+    http_response_code(403);
+    exit('Dashboard tidak tersedia untuk role akun ini.');
+}
+
 $pdo = db();
 $pengguna = auth_user();
 $idUser = (int) $pengguna['id_user'];
+
+/* ---------- Sinkronisasi tagihan yang disetujui dan batas waktu ---------- */
+$stmt = $pdo->prepare("SELECT id_booking FROM booking WHERE id_user = ? AND status = 'Disetujui'");
+$stmt->execute([$idUser]);
+foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $idBookingApproved) {
+    $idBookingApproved = (int) $idBookingApproved;
+    pemesanan_pastikan_tagihan($pdo, $idBookingApproved);
+    pemesanan_proses_kedaluwarsa($pdo, $idBookingApproved);
+}
 
 /* ---------- Angka kartu statistik ---------- */
 $stmt = $pdo->prepare('SELECT status, COUNT(*) AS jumlah FROM booking WHERE id_user = ? GROUP BY status');
@@ -22,6 +45,14 @@ foreach ($stmt->fetchAll() as $baris) {
     $total += $nilai;
 }
 
+$stmt = $pdo->prepare(
+    "SELECT COUNT(*) FROM booking b
+     LEFT JOIN booking_payment p ON p.id_booking = b.id_booking
+     WHERE b.id_user = ? AND b.status = 'Disetujui' AND (p.status IS NULL OR p.status <> 'Lunas')"
+);
+$stmt->execute([$idUser]);
+$menungguBayarCount = (int) $stmt->fetchColumn();
+
 /* ---------- Notifikasi belum dibaca ---------- */
 $stmt = $pdo->prepare(
     'SELECT COUNT(*) FROM booking_status_log l
@@ -33,7 +64,7 @@ $notifikasi = (int) $stmt->fetchColumn();
 
 /* ---------- Pemesanan terdekat yang disetujui ---------- */
 $stmt = $pdo->prepare(
-    "SELECT b.mulai, b.selesai, b.jumlah_peserta,
+    "SELECT b.id_booking, b.mulai, b.selesai, b.jumlah_peserta,
             r.nama AS nama_room, r.lantai, r.kategori
      FROM booking b
      JOIN room r ON r.id_room = b.id_room
@@ -45,7 +76,7 @@ $terdekat = $stmt->fetch();
 
 if (!$terdekat) {
     $stmt = $pdo->prepare(
-        "SELECT b.mulai, b.selesai, b.jumlah_peserta,
+        "SELECT b.id_booking, b.mulai, b.selesai, b.jumlah_peserta,
                 r.nama AS nama_room, r.lantai, r.kategori
          FROM booking b
          JOIN room r ON r.id_room = b.id_room
@@ -58,15 +89,31 @@ if (!$terdekat) {
 
 /* ---------- Dua pemesanan terbaru ---------- */
 $stmt = $pdo->prepare(
-    'SELECT b.kode, b.mulai, b.selesai, b.total_biaya, b.status, r.nama AS nama_room
+    'SELECT b.id_booking, b.kode, b.mulai, b.selesai, b.total_biaya, b.perlu_penawaran, b.status,
+            p.status AS status_pembayaran, p.batas_bayar, r.nama AS nama_room,
+            t.checked_in_at, t.checked_out_at
      FROM booking b
      JOIN room r ON r.id_room = b.id_room
+     LEFT JOIN booking_payment p ON p.id_booking = b.id_booking
+     LEFT JOIN booking_ticket t ON t.id_booking = b.id_booking
      WHERE b.id_user = ?
      ORDER BY b.created_at DESC, b.id_booking DESC
      LIMIT 2'
 );
 $stmt->execute([$idUser]);
 $terbaru = $stmt->fetchAll();
+
+/* ---------- Pemesanan yang menunggu pembayaran ---------- */
+$stmt = $pdo->prepare(
+    "SELECT b.id_booking, b.kode, b.mulai, b.total_biaya, r.nama AS nama_room,
+            p.status AS status_pembayaran, p.batas_bayar
+     FROM booking b JOIN room r ON r.id_room = b.id_room
+     JOIN booking_payment p ON p.id_booking = b.id_booking
+     WHERE b.id_user = ? AND b.status = 'Disetujui' AND p.status <> 'Lunas'
+     ORDER BY p.batas_bayar ASC LIMIT 3"
+);
+$stmt->execute([$idUser]);
+$menungguBayar = $stmt->fetchAll();
 
 /* ---------- Dua pembaruan status terbaru ---------- */
 $stmt = $pdo->prepare(
@@ -84,7 +131,7 @@ $pembaruan = $stmt->fetchAll();
 /* ---------- Ruangan tersedia ---------- */
 $ruangan = $pdo->query(
     "SELECT id_room, nama, kategori, kapasitas, harga_per_jam, foto
-     FROM room WHERE status = 'tersedia'
+     FROM room WHERE aktif = 1 AND status = 'tersedia'
      ORDER BY id_room ASC LIMIT 3"
 )->fetchAll();
 
@@ -94,7 +141,7 @@ $taglineRuangan = [
     'Aksara'   => 'Diskusi intim, gagasan yang tumbuh.',
 ];
 
-halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']);
+halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css', '/assets/css/pages/pemesanan.css']);
 ?>
 
 <div class="app">
@@ -113,19 +160,48 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                     <p class="content__lead">Ruang yang tepat untuk ide besar Anda berikutnya.</p>
                 </div>
 
-                <?= tombol('Buat pemesanan', [
-                    'ikon'     => 'plus',
-                    'nonaktif' => true,
-                ]) ?>
+                <a class="btn btn--primary" href="<?= e(url('katalog')) ?>">
+                    <?= ikon('plus', 'icon icon--sm') ?> Buat pemesanan
+                </a>
             </div>
 
             <div class="stats">
                 <?= kartu_statistik('Total pemesanan', (string) $total, 'Semua pemesanan Anda') ?>
                 <?= kartu_statistik('Menunggu', str_pad((string) $jumlah['Menunggu'], 2, '0', STR_PAD_LEFT), 'Menunggu persetujuan', 'accent') ?>
-                <?= kartu_statistik('Disetujui', str_pad((string) $jumlah['Disetujui'], 2, '0', STR_PAD_LEFT), 'Siap untuk digunakan') ?>
+                <?= kartu_statistik('Disetujui', str_pad((string) $jumlah['Disetujui'], 2, '0', STR_PAD_LEFT), $menungguBayarCount . ' menunggu pembayaran') ?>
                 <?= kartu_statistik('Ditolak', str_pad((string) $jumlah['Ditolak'], 2, '0', STR_PAD_LEFT), 'Lihat alasan penolakan') ?>
-                <?= kartu_statistik('Dibatalkan', str_pad((string) $jumlah['Dibatalkan'], 2, '0', STR_PAD_LEFT), 'Dibatalkan oleh Anda') ?>
+                <?= kartu_statistik('Dibatalkan', str_pad((string) $jumlah['Dibatalkan'], 2, '0', STR_PAD_LEFT), 'Riwayat pembatalan') ?>
             </div>
+
+            <?php if ($menungguBayar !== []): ?>
+                <section class="payment-reminders" aria-labelledby="payment-reminders-title">
+                    <div class="payment-reminders__heading">
+                        <div>
+                            <p class="booking-panel__eyebrow">TINDAKAN DIPERLUKAN</p>
+                            <h2 id="payment-reminders-title">Menunggu pembayaran</h2>
+                        </div>
+                        <a href="<?= e(url('pemesanan', ['status' => 'Disetujui'])) ?>">Lihat pemesanan <?= ikon('arrow-up-right', 'icon icon--sm') ?></a>
+                    </div>
+                    <div class="payment-reminders__list">
+                        <?php foreach ($menungguBayar as $tagihan): ?>
+                            <?php $sisaBayar = max(0, strtotime((string) $tagihan['batas_bayar']) - time()); ?>
+                            <article class="payment-reminder">
+                                <div>
+                                    <strong><?= e((string) $tagihan['nama_room']) ?> · #<?= e((string) $tagihan['kode']) ?></strong>
+                                    <p><?= e(tanggal_singkat((string) $tagihan['mulai'])) ?> · <?= e(rupiah((string) $tagihan['total_biaya'])) ?></p>
+                                </div>
+                                <div class="payment-reminder__deadline">
+                                    <span>Sisa waktu</span>
+                                    <strong data-booking-countdown data-deadline="<?= strtotime((string) $tagihan['batas_bayar']) ?>">
+                                        <?= e(pemesanan_format_countdown($sisaBayar)) ?>
+                                    </strong>
+                                </div>
+                                <a class="btn btn--primary" href="<?= e(url('detail-pemesanan', ['id' => (int) $tagihan['id_booking']])) ?>">Lanjutkan</a>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
 
             <div class="grid-feature">
                 <?php if ($terdekat): ?>
@@ -149,9 +225,9 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                                 <?= ikon('clock', 'icon icon--sm') ?>
                                 <?= e(jam_rentang((string) $terdekat['mulai'], (string) $terdekat['selesai'])) ?>
                             </span>
-                            <span class="feature__cta is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                            <a class="feature__cta" href="<?= e(url('detail-pemesanan', ['id' => (int) $terdekat['id_booking']])) ?>">
                                 Lihat detail <?= ikon('arrow-up-right', 'icon icon--sm') ?>
-                            </span>
+                            </a>
                         </div>
                     </article>
                 <?php else: ?>
@@ -160,9 +236,9 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                         <h2 class="feature__title">Belum ada pemesanan yang disetujui.</h2>
                         <p class="feature__meta">Ajukan pemesanan ruangan untuk melihat jadwal Anda di sini.</p>
                         <div class="feature__bottom">
-                            <span class="feature__cta is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                            <a class="feature__cta" href="<?= e(url('katalog')) ?>">
                                 Buat pemesanan <?= ikon('arrow-up-right', 'icon icon--sm') ?>
-                            </span>
+                            </a>
                         </div>
                     </article>
                 <?php endif; ?>
@@ -181,7 +257,7 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                         <?php endif; ?>
 
                         <?php foreach ($pembaruan as $log): ?>
-                            <?php $disetujui = in_array($log['status_baru'], ['Disetujui', 'Selesai'], true); ?>
+                            <?php $disetujui = $log['status_baru'] === 'Disetujui'; ?>
                             <li class="update">
                                 <span class="update__icon<?= $disetujui ? '' : ' update__icon--tunggu' ?>">
                                     <?= ikon($disetujui ? 'check' : 'clock', 'icon icon--sm') ?>
@@ -202,9 +278,9 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
             <section class="panel">
                 <div class="panel__head">
                     <h2 class="panel__title">Pemesanan terbaru</h2>
-                    <span class="panel__link is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                    <a class="panel__link" href="<?= e(url('pemesanan')) ?>">
                         Lihat semua <?= ikon('arrow-up-right', 'icon icon--sm') ?>
-                    </span>
+                    </a>
                 </div>
 
                 <div class="table-scroll">
@@ -215,13 +291,14 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                                 <th scope="col">Tanggal &amp; waktu</th>
                                 <th scope="col">Total biaya</th>
                                 <th scope="col">Status</th>
+                                <th scope="col">Pembayaran</th>
                                 <th scope="col"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if ($terbaru === []): ?>
                                 <tr>
-                                    <td colspan="5" class="muted">Belum ada pemesanan.</td>
+                                    <td colspan="6" class="muted">Belum ada pemesanan.</td>
                                 </tr>
                             <?php endif; ?>
 
@@ -239,12 +316,13 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                                     <td>
                                         <?= e(rentang_jadwal((string) $pesanan['mulai'], (string) $pesanan['selesai'])) ?>
                                     </td>
-                                    <td><?= e(rupiah((string) $pesanan['total_biaya'])) ?></td>
-                                    <td><?= pil_status((string) $pesanan['status']) ?></td>
+                                    <td><?= !empty($pesanan['perlu_penawaran']) ? ($pesanan['status'] === 'Menunggu' ? 'Harga opsi ditinjau Admin' : 'Subtotal saat pengajuan') : e(rupiah((string) $pesanan['total_biaya'])) ?></td>
+                                    <td><?= pil_status(booking_status_tampilan($pesanan)) ?></td>
+                                    <td><?= pil_status_pembayaran(isset($pesanan['status_pembayaran']) ? (string) $pesanan['status_pembayaran'] : null) ?></td>
                                     <td class="table__action">
-                                        <span class="panel__link is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                                        <a class="panel__link" href="<?= e(url('detail-pemesanan', ['id' => (int) $pesanan['id_booking']])) ?>">
                                             Lihat detail <?= ikon('arrow-up-right', 'icon icon--sm') ?>
-                                        </span>
+                                        </a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -259,9 +337,9 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                         <h2 class="rooms-section__title">Pilihan ruang untuk Anda</h2>
                         <p class="rooms-section__lead">Temukan suasana baru untuk kolaborasi berikutnya.</p>
                     </div>
-                    <span class="panel__link is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                    <a class="panel__link" href="<?= e(url('katalog')) ?>">
                         Jelajahi semua ruangan <?= ikon('arrow-up-right', 'icon icon--sm') ?>
-                    </span>
+                    </a>
                 </div>
 
                 <div class="rooms-grid">
@@ -282,9 +360,9 @@ halaman_mulai('Dashboard', 'page-dashboard', ['/assets/css/pages/dashboard.css']
                                 <div class="room-card__price">
                                     <span class="room-card__price-label">Mulai dari</span>
                                     <strong class="room-card__value"><?= e(rupiah((string) $kamar['harga_per_jam'])) ?></strong>
-                                    <span class="room-card__unit is-disabled" aria-disabled="true" data-tooltip="Belum tersedia">
+                                <a class="room-card__unit" href="<?= e(url('ruangan', ['id' => (int) $kamar['id_room']])) ?>">
                                         / jam &middot; Lihat ruang <?= ikon('arrow-up-right', 'icon') ?>
-                                    </span>
+                                    </a>
                                 </div>
                             </div>
                         </article>

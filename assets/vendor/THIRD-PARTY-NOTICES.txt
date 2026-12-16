@@ -1,0 +1,6 @@
+jsQR 1.4.0
+Source: https://github.com/cozmo/jsQR (npm package jsqr@1.4.0, dist/jsQR.js)
+Copyright 2017 Cosmo Wolfe and the jsQR contributors.
+License: Apache License 2.0; see jsQR-LICENSE.txt.
+The vendored distribution is unmodified.
+SHA-512: FA64673B88378083A32390C9E50659F4679774DD9AE6B49CE158608A0A30BFCF1826D1CC5A1C70F23F85F19ECAD2E5FED43F49DE226CAF2E20A0244C255D25B4

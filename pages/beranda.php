@@ -17,7 +17,7 @@ $layanan = [
         'nomor' => '02',
         'judul' => 'Pemesanan Venue',
         'desk'  => 'Pilih ruang, tentukan tanggal, dan ajukan pemesanan.',
-        'href'  => null,
+        'href'  => url('katalog'),
         'isi'   => true,
     ],
     [
@@ -31,7 +31,7 @@ $layanan = [
         'nomor' => '04',
         'judul' => 'Riwayat Pemesanan',
         'desk'  => 'Lihat kembali dan kelola semua pemesanan Anda.',
-        'href'  => null,
+        'href'  => url('pemesanan'),
         'isi'   => true,
     ],
     [

@@ -22,8 +22,12 @@ function meta_status_pemesanan(string $status): array
             'pembaruan' => 'Pemesanan dibatalkan',
         ],
         'Selesai' => [
-            'varian' => 'approved',
-            'pembaruan' => 'Pemesanan Anda selesai',
+            'varian' => 'completed',
+            'pembaruan' => 'Pemesanan selesai digunakan',
+        ],
+        'Berlangsung' => [
+            'varian' => 'in-progress',
+            'pembaruan' => 'Pemesanan sedang berlangsung',
         ],
         default => [
             'varian' => 'cancelled',
@@ -42,4 +46,19 @@ function pil_status(string $status): string
     $variasi = meta_status_pemesanan($status)['varian'];
 
     return '<span class="pill pill--' . $variasi . '">' . e($status) . '</span>';
+}
+
+function pil_status_pembayaran(?string $status): string
+{
+    if ($status === null || $status === '') {
+        return '<span class="pill pill--muted">—</span>';
+    }
+
+    $varian = match ($status) {
+        'Lunas' => 'approved',
+        'Belum Dibayar', 'Menunggu Pembayaran' => 'pending',
+        default => 'cancelled',
+    };
+
+    return '<span class="pill pill--' . $varian . '">' . e($status) . '</span>';
 }

@@ -50,11 +50,13 @@ auth_buka('auth--rapat');
         'name'         => 'password',
         'label'        => 'Kata Sandi',
         'tipe'         => 'password',
-        'placeholder'  => 'Minimal 6 karakter',
+        'placeholder'  => '8+ karakter, huruf besar-kecil, angka atau simbol',
         'autocomplete' => 'new-password',
-        'min'          => 6,
+        'min'          => 8,
         'wajib'        => true,
         'validasi'     => 'sandi',
+        'hint'         => 'Gunakan kata sandi maksimal 72 byte agar aman disimpan.',
+        'toggle_sandi' => true,
     ]) ?>
     <?= meter_sandi('password') ?>
 
@@ -64,9 +66,10 @@ auth_buka('auth--rapat');
         'tipe'         => 'password',
         'placeholder'  => 'Ketik ulang kata sandi',
         'autocomplete' => 'new-password',
-        'min'          => 6,
+        'min'          => 8,
         'wajib'        => true,
         'validasi'     => 'ulangi',
+        'toggle_sandi' => true,
     ]) ?>
 
     <?= tombol('Daftar Sekarang', [

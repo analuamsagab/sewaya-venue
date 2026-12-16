@@ -1192,7 +1192,7 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
-    min-height: 45px;
+    min-height: 50px;
     margin-top: 17px;
     border-radius: var(--r-xs);
     font-size: var(--text-sm);
@@ -2080,4 +2080,176 @@
         min-width: 140px;
         margin-left: auto;
     }
+}
+
+/* Panel pemesanan per jam: pertahankan hierarki visual dari ekspor detail ruangan. */
+.page-room-detail .booking-duration-options {
+    margin-bottom: 0;
+}
+
+.page-room-detail .duration-option--current input:disabled {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    border: 1px solid var(--brown-500);
+    border-radius: var(--r-pill);
+    background: var(--white);
+    opacity: 1;
+    accent-color: var(--brown-500);
+}
+
+.page-room-detail .duration-option--current input:disabled:checked::before {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--brown-500);
+    content: '';
+}
+
+.page-room-detail .duration-option--unavailable {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 39px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xs);
+    background: var(--white);
+    color: var(--ink-900);
+    cursor: not-allowed;
+}
+
+.page-room-detail .duration-option--unavailable .duration-option__name {
+    color: var(--ink-900);
+    font-size: var(--text-sm);
+}
+
+.page-room-detail .duration-option--unavailable small {
+    margin: 0 0 0 auto;
+    color: var(--text-muted);
+    font-size: var(--text-2xs);
+    text-align: right;
+}
+
+.page-room-detail .duration-option__indicator {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-pill);
+    background: var(--white);
+}
+
+.page-room-detail .duration-option--sessions {
+    display: grid;
+    justify-content: stretch;
+    gap: 2px;
+    min-height: 64px;
+    padding: 7px 10px !important;
+}
+
+.page-room-detail .duration-option--sessions > .duration-option__choice {
+    min-height: 18px;
+    padding: 0;
+    cursor: pointer;
+}
+
+.page-room-detail .duration-option:has(input:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.page-room-detail .duration-option input:disabled,
+.page-room-detail .duration-option input:disabled + .duration-option__name {
+    cursor: not-allowed;
+}
+
+.page-room-detail .duration-option label:has(input:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.page-room-detail .duration-option small {
+    color: var(--text-muted);
+}
+
+.page-room-detail .room-booking-form [data-form-alert] {
+    margin-top: 12px;
+}
+
+.page-room-detail .duration-option--sessions .duration-option__session-types {
+    margin: 0 10px 0 22px;
+}
+
+.page-room-detail .duration-option--sessions .duration-option__session-types span {
+    min-height: 22px;
+    border-radius: var(--r-xs);
+    background: var(--cream-100);
+    color: var(--brown-500);
+    font-size: var(--text-2xs);
+}
+
+.page-room-detail .booking-field {
+    min-height: 64px;
+    align-content: center;
+    padding: 8px 13px;
+}
+
+.page-room-detail .booking-form {
+    display: grid;
+    gap: 0;
+    margin-top: 0;
+}
+
+.page-room-detail .booking-availability--neutral {
+    background: var(--cream-100);
+    color: var(--text-muted);
+}
+
+.page-room-detail .booking-availability--neutral > span {
+    background: var(--brown-400);
+}
+
+.page-room-detail .room-option-trigger[aria-disabled="true"] {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.page-room-detail .room-option-trigger[aria-disabled="true"]:hover {
+    background: transparent;
+}
+
+.page-room-detail .room-option-trigger[aria-disabled="true"] .room-option-trigger__icon {
+    border-color: var(--border-strong);
+    color: var(--text-muted);
+}
+
+.page-room-detail .booking-form__alert {
+    margin-top: 15px;
+}
+
+.page-room-detail .room-booking-totals {
+    margin-top: 31px;
+}
+
+.page-room-detail .room-booking-totals__grand strong:last-child {
+    font-size: var(--text-lg);
+}
+
+.page-room-detail .room-booking-card__notice {
+    margin-top: 29px;
+}
+
+.page-room-detail .booking-field__error {
+    margin-top: 2px;
+    font-size: var(--text-2xs);
+    text-transform: none;
+}
+
+.page-room-detail .booking-form .booking-field:has([aria-invalid="true"]) {
+    border-color: var(--red-500);
 }

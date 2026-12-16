@@ -23,7 +23,7 @@
         try {
             return await respons.json();
         } catch (galat) {
-            return { ok: false, message: 'Respons server tidak dapat dibaca.' };
+            return { ok: false, message: 'Respons server tidak dapat dibaca (HTTP ' + respons.status + ').' };
         }
     }
 
@@ -35,6 +35,7 @@
 
         kotak.hidden = pesan === '';
         kotak.textContent = pesan;
+        kotak.setAttribute('role', 'alert');
         kotak.classList.remove('alert--error', 'alert--success', 'alert--info');
         kotak.classList.add('alert--' + variasi);
 
@@ -68,11 +69,14 @@
 
             case 'sandi':
                 if (nilai === '') return 'Kata sandi wajib diisi.';
-                if (nilai.length < 6) return 'Kata sandi minimal 6 karakter.';
+                if ([...nilai].length < 8) return 'Kata sandi minimal 8 karakter.';
+                if (new TextEncoder().encode(nilai).length > 72) return 'Kata sandi maksimal 72 byte.';
+                if (!/\p{Lu}/u.test(nilai) || !/\p{Ll}/u.test(nilai)) return 'Gunakan huruf besar dan huruf kecil.';
+                if (!/[\p{N}\p{S}\p{P}]/u.test(nilai)) return 'Tambahkan angka atau simbol.';
                 return null;
 
             case 'ulangi': {
-                const sandi = form.elements.namedItem('password');
+                const sandi = form.elements.namedItem('password_baru') || form.elements.namedItem('password');
                 if (nilai === '') return 'Ulangi kata sandi wajib diisi.';
                 if (sandi && nilai !== sandi.value) return 'Kata sandi belum sama.';
                 return null;
@@ -83,7 +87,7 @@
     }
 
     function tampilkanPesan(isian, pesan) {
-        const kotak = isian.closest('.field')?.querySelector('[data-pesan]') ?? null;
+        const kotak = isian.closest('.field, .booking-field')?.querySelector('[data-pesan]') ?? null;
 
         if (pesan !== null) {
             isian.setAttribute('aria-invalid', 'true');
@@ -136,7 +140,7 @@
         isian.addEventListener('input', () => {
             periksaIsian(isian, false);
 
-            if (isian.name === 'password') {
+            if (isian.name === 'password' || isian.name === 'password_baru') {
                 const ulangi = form.elements.namedItem('ulangi_password');
                 if (ulangi && ulangi.value !== '') {
                     periksaIsian(ulangi, false);
@@ -155,6 +159,10 @@
 
         form.addEventListener('submit', async (peristiwa) => {
             peristiwa.preventDefault();
+
+            if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+                return;
+            }
 
             if (form.dataset.sibuk === '1') {
                 return;
@@ -179,27 +187,45 @@
                 tombolKirim.disabled = true;
             }
 
-            const data = Object.fromEntries(new FormData(form).entries());
-
             try {
-                const hasil = await kirim(form.dataset.ajax || form.action, data);
+                let hasil;
+                if (form.enctype === 'multipart/form-data') {
+                    const respons = await fetch(form.dataset.ajax || form.action, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-Token': csrf,
+                        },
+                        body: new FormData(form),
+                    });
+                    try {
+                        hasil = await respons.json();
+                    } catch (galat) {
+                        hasil = { ok: false, message: 'Respons server tidak dapat dibaca (HTTP ' + respons.status + ').' };
+                    }
+                } else {
+                    const data = Object.fromEntries(new FormData(form).entries());
+                    hasil = await kirim(form.dataset.ajax || form.action, data);
+                }
 
                 if (!hasil.ok) {
-                    tampilkanAlert(form, hasil.message || 'Terjadi kesalahan.', 'error');
+                    const rincianGalat = hasil.errors && typeof hasil.errors === 'object'
+                        ? Object.values(hasil.errors).filter((pesan) => typeof pesan === 'string' && pesan !== '')
+                        : [];
+                    const pesanGalat = [hasil.message || 'Terjadi kesalahan.', ...rincianGalat].join(' ');
+                    tampilkanAlert(form, pesanGalat, 'error');
 
                     if (hasil.errors) {
                         Object.keys(hasil.errors).forEach((nama) => {
                             const isian = form.elements.namedItem(nama);
-                            if (!isian || !isian.setAttribute) {
+                            if (!isian || !isian.setAttribute || isian.type === 'hidden' || isian.hidden) {
                                 return;
                             }
 
-                            if (isian.dataset.validasi) {
-                                tampilkanPesan(isian, String(hasil.errors[nama]));
-                            } else {
-                                isian.setAttribute('aria-invalid', 'true');
-                            }
+                            tampilkanPesan(isian, String(hasil.errors[nama]));
                         });
+                        form.querySelector('[aria-invalid="true"]')?.focus({ preventScroll: true });
                     }
                     return;
                 }
@@ -233,6 +259,21 @@
         });
     });
 
+    document.querySelectorAll('[data-stock-unlimited]').forEach((checkbox) => {
+        const stockInput = checkbox.form?.querySelector('[data-stock-total]');
+        if (!stockInput) {
+            return;
+        }
+
+        const syncStockInput = () => {
+            stockInput.disabled = checkbox.checked;
+            stockInput.required = !checkbox.checked;
+        };
+
+        checkbox.addEventListener('change', syncStockInput);
+        syncStockInput();
+    });
+
     /* ---------- Kekuatan kata sandi ---------- */
     const labelTingkat = ['Sangat lemah', 'Lemah', 'Cukup', 'Baik', 'Kuat'];
 
@@ -241,24 +282,18 @@
             return -1;
         }
 
-        let skor = 0;
-        if (nilai.length >= 6) {
-            skor += 1;
-        }
-        if (nilai.length >= 12) {
-            skor += 1;
-        }
-        if (/[a-z]/.test(nilai) && /[A-Z]/.test(nilai)) {
-            skor += 1;
-        }
-        if (/\d/.test(nilai)) {
-            skor += 1;
-        }
-        if (/[^A-Za-z0-9]/.test(nilai)) {
-            skor += 1;
+        const aturan = [
+            [...nilai].length >= 8,
+            /\p{Lu}/u.test(nilai),
+            /\p{Ll}/u.test(nilai),
+            /[\p{N}\p{S}\p{P}]/u.test(nilai),
+        ];
+
+        if (new TextEncoder().encode(nilai).length > 72) {
+            return 0;
         }
 
-        return Math.min(skor, 4);
+        return aturan.filter(Boolean).length;
     }
 
     document.querySelectorAll('[data-meter]').forEach((meter) => {
@@ -281,6 +316,20 @@
 
         isian.addEventListener('input', perbarui);
         perbarui();
+    });
+
+    document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+        const input = document.getElementById(button.getAttribute('aria-controls') || '');
+        const use = button.querySelector('use');
+        if (!input || !use) return;
+
+        button.addEventListener('click', () => {
+            const tampil = input.type === 'password';
+            input.type = tampil ? 'text' : 'password';
+            button.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            button.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+            use.setAttribute('href', '/assets/icons/sprite.svg#icon-' + (tampil ? 'eye-off' : 'eye'));
+        });
     });
 
     /* ---------- Perbarui hasil katalog saat urutan berubah ---------- */
@@ -362,10 +411,14 @@
     /* ---------- Pratinjau opsi pemesanan di halaman detail ruangan ---------- */
     document.querySelectorAll('[data-room-booking]').forEach((panel) => {
         const hourlyRate = Number(panel.dataset.hourlyRate || 0);
+        const sessionRate = Number(panel.dataset.sessionRate || 0);
+        const dailyRate = Number(panel.dataset.dailyRate || 0);
         const serviceFee = Number(panel.dataset.serviceFee || 0);
+        const vendorOutsideAllowed = panel.dataset.vendorOutsideAllowed === '1';
         const durationOptions = panel.querySelector('[data-booking-durations]');
         const startDate = panel.querySelector('[data-booking-start-date]');
         const endDate = panel.querySelector('[data-booking-end-date]');
+        const batasTanggalAkhir = endDate?.getAttribute('max') || '';
         const startTime = panel.querySelector('[data-booking-start-time]');
         const endTime = panel.querySelector('[data-booking-end-time]');
         const participants = panel.querySelector('[data-booking-participants]');
@@ -377,8 +430,13 @@
         const priceUnit = panel.querySelector('[data-booking-price-unit]');
         const baseLabel = panel.querySelector('[data-booking-base-label]');
         const baseTotal = panel.querySelector('[data-booking-base-total]');
+        const discountRow = panel.querySelector('[data-booking-discount-row]');
+        const discountLabel = panel.querySelector('[data-booking-discount-label]');
+        const discountTotal = panel.querySelector('[data-booking-discount-total]');
         const serviceTotal = panel.querySelector('[data-booking-service-total]');
+        const serviceRow = panel.querySelector('[data-booking-service-row]');
         const grandTotal = panel.querySelector('[data-booking-grand-total]');
+        const grandLabel = panel.querySelector('[data-booking-grand-label]');
         const availability = panel.querySelector('[data-booking-availability]');
         const addonRow = panel.querySelector('[data-booking-addon-row]');
         const addonTotalDisplay = panel.querySelector('[data-booking-addon-total]');
@@ -393,6 +451,11 @@
         const vendorSummary = panel.querySelector('[data-vendor-summary]');
         const addonClear = panel.querySelector('[data-clear-room-option="addon"]');
         const vendorClear = panel.querySelector('[data-clear-room-option="vendor"]');
+        const bookingForm = panel.querySelector('[data-room-booking-form]');
+        const optionsValue = bookingForm?.querySelector('[data-booking-options-value]');
+        const endDateValue = bookingForm?.querySelector('[data-booking-end-date-value]');
+        const startTimeValue = bookingForm?.querySelector('[data-booking-start-time-value]');
+        const endTimeValue = bookingForm?.querySelector('[data-booking-end-time-value]');
         const addonDialog = document.getElementById('room-addon-dialog');
         const vendorDialog = document.getElementById('room-vendor-dialog');
         const vendorDialogTotalWrap = vendorDialog?.querySelector('[data-vendor-dialog-total-wrap]');
@@ -405,7 +468,7 @@
         const setTriggerIcon = (ikon, nama) => {
             ikon?.setAttribute('href', '/assets/icons/sprite.svg#icon-' + nama);
         };
-        const durasiTerpilih = () => radioValue('jenis-durasi');
+        const durasiTerpilih = () => radioValue('jenis_durasi');
         let pilihanAddon = [];
         let permintaanAddon = '';
         let pilihanVendor = null;
@@ -435,27 +498,27 @@
             const jenis = durasiTerpilih();
 
             if (jenis === 'per_sesi') {
-                const sesi = radioValue('jenis-sesi');
-                const jamSesi = sesi === 'full_day' ? 8 : 4;
+                const sesi = radioValue('jenis_sesi');
+                const harga = sesi === 'full_day' ? dailyRate : sessionRate;
                 return {
-                    jumlah: hourlyRate * jamSesi,
-                    label: sesi === 'full_day' ? 'Harga Full-Day' : 'Harga Half-Day',
-                    unit: '/ sesi',
-                    hargaUtama: hourlyRate * jamSesi,
-                    unitUtama: '/ sesi',
-                    valid: true,
+                    jumlah: harga,
+                    label: sesi === 'full_day' ? 'Full-Day · 1 hari' : 'Half-Day · 1 sesi',
+                    unit: sesi === 'full_day' ? '/ hari' : '/ sesi',
+                    hargaUtama: harga,
+                    unitUtama: sesi === 'full_day' ? '/ hari' : '/ sesi',
+                    valid: harga > 0,
                 };
             }
 
             if (jenis === 'multi_hari') {
                 const jumlahHari = hitungJumlahHari();
                 return {
-                    jumlah: hourlyRate * jumlahHari,
-                    label: rupiah(hourlyRate) + ' × ' + jumlahHari + ' hari',
+                    jumlah: dailyRate * jumlahHari,
+                    label: rupiah(dailyRate) + ' × ' + jumlahHari + ' hari',
                     unit: '/ hari',
-                    hargaUtama: hourlyRate,
+                    hargaUtama: dailyRate,
                     unitUtama: '/ hari',
-                    valid: jumlahHari > 0,
+                    valid: jumlahHari >= 2 && jumlahHari <= 7 && dailyRate > 0,
                 };
             }
 
@@ -464,6 +527,11 @@
             const menit = (selesaiJam * 60 + selesaiMenit) - (mulaiJam * 60 + mulaiMenit);
             const jam = menit > 0 ? menit / 60 : 0;
             const jamLabel = Number.isInteger(jam) ? String(jam) : jam.toFixed(1).replace('.', ',');
+            const rentangValid = Number.isFinite(mulaiJam) && Number.isFinite(mulaiMenit)
+                && Number.isFinite(selesaiJam) && Number.isFinite(selesaiMenit)
+                && mulaiMenit === 0 && selesaiMenit === 0
+                && mulaiJam >= 8 && selesaiJam <= 17
+                && jam >= 1 && jam <= 8 && Number.isInteger(jam);
 
             return {
                 jumlah: hourlyRate * jam,
@@ -471,12 +539,97 @@
                 unit: '/ jam',
                 hargaUtama: hourlyRate,
                 unitUtama: '/ jam',
-                valid: jam > 0,
+                valid: rentangValid && hourlyRate > 0,
             };
         }
 
-        function jumlahAddon() {
-            return pilihanAddon.reduce((jumlah, item) => jumlah + (item.harga * item.jumlah), 0);
+        function hitungDiskon(harga) {
+            const jenis = durasiTerpilih();
+            const jumlahHari = hitungJumlahHari();
+            const sesi = radioValue('jenis_sesi');
+            const waktuMulai = (startTime?.value || '').split(':').map(Number);
+            const waktuSelesai = (endTime?.value || '').split(':').map(Number);
+            const menitMulai = waktuMulai.length === 2 && waktuMulai.every(Number.isFinite) ? waktuMulai[0] * 60 + waktuMulai[1] : 0;
+            const menitSelesai = waktuSelesai.length === 2 && waktuSelesai.every(Number.isFinite) ? waktuSelesai[0] * 60 + waktuSelesai[1] : 0;
+            const jam = jenis === 'per_jam' && menitSelesai > menitMulai ? (menitSelesai - menitMulai) / 60 : 0;
+            const persen = jenis === 'per_jam' && jam >= 4 ? 5
+                : jenis === 'per_sesi' && sesi === 'full_day' ? 10
+                    : jenis === 'multi_hari' && jumlahHari === 7 ? 15
+                        : jenis === 'multi_hari' && jumlahHari >= 3 ? 10 : 0;
+            return { persen, jumlah: Math.round(harga.jumlah * persen / 100) };
+        }
+
+        function tanggalDitambahHari(tanggal, jumlah) {
+            if (!tanggal) return '';
+            const date = tanggalKeWaktu(tanggal);
+            if (!date) return '';
+            date.setDate(date.getDate() + jumlah);
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        }
+
+        function perbaruiBatasMultiHari() {
+            if (!startDate || !endDate || durasiTerpilih() !== 'multi_hari' || !startDate.value) {
+                return;
+            }
+            const minimum = tanggalDitambahHari(startDate.value, 1);
+            const maksimumRentang = tanggalDitambahHari(startDate.value, 6);
+            const maksimumJendela = batasTanggalAkhir || maksimumRentang;
+            const maksimum = maksimumRentang < maksimumJendela ? maksimumRentang : maksimumJendela;
+            endDate.min = minimum;
+            endDate.max = maksimum;
+            if (endDate.value < minimum) endDate.value = minimum;
+            if (endDate.value > maksimum) endDate.value = maksimum;
+        }
+
+        function sinkronkanDataForm() {
+            if (!bookingForm) {
+                return;
+            }
+
+            const jenis = durasiTerpilih();
+            const sesi = radioValue('jenis_sesi');
+            const periode = radioValue('periode_sesi');
+            let waktuMulai = startTime?.value || '09:00';
+            let waktuSelesai = endTime?.value || '12:00';
+            if (jenis === 'per_sesi') {
+                if (sesi === 'full_day') {
+                    waktuMulai = '08:00';
+                    waktuSelesai = '17:00';
+                } else if (periode === 'siang') {
+                    waktuMulai = '13:00';
+                    waktuSelesai = '17:00';
+                } else {
+                    waktuMulai = '08:00';
+                    waktuSelesai = '12:00';
+                }
+            } else if (jenis === 'multi_hari') {
+                waktuMulai = '08:00';
+                waktuSelesai = '17:00';
+            }
+
+            if (startTimeValue) startTimeValue.value = waktuMulai;
+            if (endTimeValue) endTimeValue.value = waktuSelesai;
+            if (endDateValue) endDateValue.value = jenis === 'multi_hari'
+                ? (endDate?.value || '')
+                : (startDate?.value || '');
+
+            if (optionsValue) {
+                const jenisKonsumsi = pilihanVendor?.jenisVendor === 'dalam' ? 'dalam'
+                    : pilihanVendor?.jenisVendor === 'luar' ? 'luar' : 'none';
+                const options = {
+                    addons: pilihanAddon.map((item) => ({ id_addon: item.id, jumlah: item.jumlah })),
+                    permintaan_addon: permintaanAddon,
+                    konsumsi: {
+                        jenis: jenisKonsumsi,
+                        paket: jenisKonsumsi === 'dalam'
+                            ? (pilihanVendor.paket || []).map((item) => ({ id_package: item.id, jumlah: item.jumlah }))
+                            : [],
+                        vendor_nama: pilihanVendor?.nama || '',
+                        vendor_layanan: pilihanVendor?.layanan || '',
+                    },
+                };
+                optionsValue.value = JSON.stringify(options);
+            }
         }
 
         function ringkasanHargaVendor() {
@@ -496,10 +649,14 @@
 
         function renderRingkasanPembayaran() {
             const harga = hitungHargaDasar();
-            const addon = jumlahAddon();
+            const diskon = hitungDiskon(harga);
             const jenis = durasiTerpilih();
             const vendor = ringkasanHargaVendor();
             const vendorLuar = pilihanVendor?.jenisVendor === 'luar';
+            const customAddon = permintaanAddon !== '';
+            const perluPenawaran = pilihanAddon.length > 0 || vendorLuar || customAddon
+                || (pilihanVendor?.jenisVendor === 'dalam' && !vendor.valid);
+            const corkageFee = Number(panel.dataset.corkageFee || 0);
 
             if (priceDisplay) {
                 priceDisplay.textContent = harga.valid ? rupiah(harga.hargaUtama) : '—';
@@ -513,36 +670,51 @@
             if (baseTotal) {
                 baseTotal.textContent = harga.valid ? rupiah(harga.jumlah) : '—';
             }
+            if (discountRow) {
+                discountRow.hidden = !harga.valid || diskon.jumlah <= 0;
+            }
+            if (discountLabel) {
+                discountLabel.textContent = 'Diskon sewa (' + diskon.persen + '%)';
+            }
+            if (discountTotal) {
+                discountTotal.textContent = '−' + rupiah(diskon.jumlah);
+            }
             if (serviceTotal) {
                 serviceTotal.textContent = rupiah(serviceFee);
+            }
+            if (serviceRow) {
+                serviceRow.hidden = serviceFee <= 0;
             }
             if (addonRow) {
                 addonRow.hidden = pilihanAddon.length === 0;
             }
             if (addonTotalDisplay) {
-                addonTotalDisplay.textContent = rupiah(addon);
+                addonTotalDisplay.textContent = pilihanAddon.length > 0
+                    ? 'Harga final ditetapkan Admin'
+                    : rupiah(0);
             }
             if (vendorRow) {
                 vendorRow.hidden = !pilihanVendor;
             }
             if (vendorLabel) {
-                vendorLabel.textContent = vendorLuar ? 'Biaya vendor + corkage fee' : 'Biaya konsumsi';
+                vendorLabel.textContent = vendorLuar ? 'Vendor luar & corkage fee' : 'Biaya konsumsi';
             }
             if (vendorTotalDisplay) {
                 vendorTotalDisplay.textContent = vendorLuar
-                    ? 'Menunggu konfirmasi'
+                    ? 'Jasa dibayar langsung; corkage ditinjau Admin'
                     : vendor.valid
                         ? rupiah(vendor.jumlah)
-                        : 'Harga belum diatur';
+                        : 'Harga ditetapkan Admin';
+            }
+            if (grandLabel) {
+                grandLabel.textContent = perluPenawaran ? 'Subtotal sementara' : 'Estimasi tagihan';
             }
             if (grandTotal) {
                 grandTotal.textContent = !harga.valid
                     ? '—'
-                    : vendorLuar
-                        ? 'Menunggu konfirmasi'
-                        : !vendor.valid
-                            ? 'Harga belum diatur'
-                            : rupiah(harga.jumlah + addon + vendor.jumlah + serviceFee);
+                    : perluPenawaran
+                        ? 'Menunggu harga final'
+                        : rupiah(harga.jumlah - diskon.jumlah + vendor.jumlah + corkageFee + serviceFee);
             }
 
             if (availability) {
@@ -550,14 +722,22 @@
                     ? ' Ketersediaan akan dikonfirmasi saat pemesanan.'
                     : jenis === 'per_jam'
                         ? ' Jam selesai harus setelah jam mulai.'
-                        : ' Tanggal akhir harus sama atau setelah tanggal mulai.';
+                        : jenis === 'multi_hari' && (hitungJumlahHari() < 2 || hitungJumlahHari() > 7)
+                            ? ' Pilih rentang 2–7 hari; tanggal akhir dihitung sebagai hari sewa.'
+                            : jenis === 'per_sesi' && radioValue('jenis_sesi') === 'half_day' && sessionRate <= 0
+                                ? ' Tarif Half-Day untuk ruangan ini belum ditetapkan.'
+                                : ' Tarif per hari untuk ruangan ini belum ditetapkan.';
             }
+
+            sinkronkanDataForm();
         }
 
         function perbaruiTampilanDurasi() {
             const jenis = durasiTerpilih();
-            const sesi = radioValue('jenis-sesi');
+            const sesi = radioValue('jenis_sesi');
             const perSesi = jenis === 'per_sesi';
+
+            perbaruiBatasMultiHari();
 
             if (hourlyFields) {
                 hourlyFields.hidden = jenis !== 'per_jam';
@@ -586,6 +766,7 @@
                 .map((item) => {
                     const qty = Number(item.querySelector('[data-addon-quantity]')?.value || 0);
                     return {
+                        id: Number(item.dataset.addonId || 0),
                         nama: item.dataset.addonName || 'Add-on',
                         harga: Number(item.dataset.addonPrice || 0),
                         satuan: item.dataset.addonUnit || '',
@@ -611,7 +792,7 @@
                     const nama = document.createElement('span');
                     const harga = document.createElement('span');
                     nama.textContent = item.nama + ' × ' + item.jumlah;
-                    harga.textContent = rupiah(item.harga * item.jumlah);
+                    harga.textContent = 'Harga final ditetapkan Admin';
                     baris.append(nama, harga);
                     daftar.append(baris);
                 });
@@ -673,6 +854,7 @@
                     .map((item) => {
                         const input = item.querySelector('[data-vendor-quantity]');
                         const jumlah = Math.trunc(Number(input?.value || 0));
+                        const minimum = Math.max(1, Math.trunc(Number(item.dataset.vendorMinimum || 1)));
                         const hargaMentah = item.dataset.vendorPrice || '';
                         const harga = hargaMentah === '' ? null : Number(hargaMentah);
                         const subtotal = item.querySelector('[data-vendor-subtotal]');
@@ -680,20 +862,24 @@
                         if (subtotal) {
                             subtotal.textContent = jumlah < 1
                                 ? ''
-                                : harga === null || !Number.isFinite(harga)
-                                    ? 'Harga belum diatur'
+                                : jumlah < minimum
+                                    ? 'Minimum ' + minimum + ' porsi'
+                                    : harga === null || !Number.isFinite(harga)
+                                    ? 'Harga ditetapkan Admin'
                                     : rupiah(harga * jumlah);
                         }
 
                         return {
+                            id: Number(item.dataset.packageId || 0),
                             nama: item.dataset.vendorName || 'Paket konsumsi',
+                            minimum,
                             harga: harga !== null && Number.isFinite(harga) ? harga : null,
                             jumlah,
                         };
                     })
                     .filter((item) => item.jumlah > 0)
                 : [];
-            const nama = vendorDialog.querySelector('[data-vendor-name]')?.value.trim() || '';
+            const nama = vendorDialog.querySelector('input[data-vendor-name]')?.value.trim() || '';
             const layanan = vendorDialog.querySelector('[data-vendor-service]')?.value.trim() || '';
             const semuaHargaTersedia = paket.every((item) => item.harga !== null);
             const total = semuaHargaTersedia
@@ -704,14 +890,14 @@
                 vendorDialogTotalWrap.hidden = jenisVendor !== 'dalam' || paket.length === 0;
             }
             if (vendorDialogTotal) {
-                vendorDialogTotal.textContent = total === null ? 'Harga belum diatur' : rupiah(total);
+                vendorDialogTotal.textContent = total === null ? 'Harga ditetapkan Admin' : rupiah(total);
             }
             if (vendorDialogNote) {
                 vendorDialogNote.textContent = jenisVendor === 'luar'
-                    ? 'Biaya vendor luar dan corkage fee menunggu konfirmasi pengelola.'
+                    ? 'Jasa vendor luar dibayar langsung. Corkage yang belum bertarif akan ditetapkan Admin dan masuk tagihan VELORA.'
                     : paket.length > 0 && semuaHargaTersedia
                         ? 'Jumlah porsi dibatasi oleh jumlah peserta.'
-                        : 'Harga paket belum diatur; jumlah porsi dibatasi oleh jumlah peserta.';
+                        : 'Harga paket yang belum tersedia ditetapkan Admin; jumlah porsi dibatasi oleh peserta.';
             }
 
             return { jenisVendor, paket, nama, layanan, total, hargaTersedia: semuaHargaTersedia };
@@ -725,6 +911,24 @@
 
             if (hasil.jenisVendor === 'dalam' && hasil.paket.length === 0) {
                 if (vendorValidation) {
+                    vendorValidation.hidden = false;
+                }
+                return;
+            }
+            if (hasil.jenisVendor === 'luar' && !vendorOutsideAllowed) {
+                if (vendorValidation) {
+                    vendorValidation.textContent = 'Vendor luar belum diizinkan berdasarkan kebijakan yang berlaku.';
+                    vendorValidation.hidden = false;
+                }
+                return;
+            }
+            const paketKurangMinimum = hasil.jenisVendor === 'dalam'
+                ? hasil.paket.find((item) => item.jumlah < item.minimum)
+                : null;
+            if (paketKurangMinimum) {
+                if (vendorValidation) {
+                    vendorValidation.textContent = 'Paket ' + paketKurangMinimum.nama
+                        + ' memiliki minimum pemesanan ' + paketKurangMinimum.minimum + ' porsi.';
                     vendorValidation.hidden = false;
                 }
                 return;
@@ -830,6 +1034,89 @@
             renderRingkasanVendorDialog();
         }
 
+        function pulihkanPilihanOpsi() {
+            if (!optionsValue) {
+                return;
+            }
+
+            let options = {};
+            try {
+                options = JSON.parse(optionsValue.value || '{}');
+            } catch (error) {
+                options = {};
+            }
+
+            const daftarAddon = Array.isArray(options.addons) ? options.addons : [];
+            daftarAddon.forEach((pilihan) => {
+                const id = Number(pilihan.id_addon ?? 0);
+                const item = [...(addonDialog?.querySelectorAll('[data-addon-item]') || [])]
+                    .find((baris) => Number(baris.dataset.addonId || 0) === id);
+                const input = item?.querySelector('[data-addon-quantity]');
+                if (input) {
+                    input.value = String(Math.max(0, Math.min(Number(input.max || 0), Math.trunc(Number(pilihan.jumlah || 0)))));
+                }
+            });
+            const addonRequest = addonDialog?.querySelector('[data-addon-request]');
+            if (addonRequest) addonRequest.value = String(options.permintaan_addon || '');
+            const addonSelection = renderRingkasanAddonDialog();
+            if (addonSelection) {
+                pilihanAddon = addonSelection.isi;
+                permintaanAddon = addonSelection.permintaan;
+            }
+
+            const konsumsi = options.konsumsi && typeof options.konsumsi === 'object' ? options.konsumsi : {};
+            const jenis = ['dalam', 'luar'].includes(konsumsi.jenis) ? konsumsi.jenis : 'none';
+            if (jenis !== 'none') {
+                const radio = vendorDialog?.querySelector('input[name="jenis-vendor"][value="' + jenis + '"]');
+                if (radio && !radio.disabled) radio.checked = true;
+                if (jenis === 'dalam') {
+                    (Array.isArray(konsumsi.paket) ? konsumsi.paket : []).forEach((pilihan) => {
+                        const id = Number(pilihan.id_package ?? 0);
+                        const item = [...(vendorDialog?.querySelectorAll('[data-vendor-package]') || [])]
+                            .find((baris) => Number(baris.dataset.packageId || 0) === id);
+                        const input = item?.querySelector('[data-vendor-quantity]');
+                        if (input) {
+                            input.value = String(Math.max(0, Math.min(Number(participants?.value || input.max || 0), Math.trunc(Number(pilihan.jumlah || 0)))));
+                        }
+                    });
+                } else {
+                    const name = vendorDialog?.querySelector('input[data-vendor-name]');
+                    const service = vendorDialog?.querySelector('[data-vendor-service]');
+                    if (name) name.value = String(konsumsi.vendor_nama || '');
+                    if (service) service.value = String(konsumsi.vendor_layanan || '');
+                }
+                perbaruiBidangVendor();
+                const selection = renderRingkasanVendorDialog();
+                if (selection && (selection.jenisVendor === 'luar' || selection.paket.length > 0)) {
+                    pilihanVendor = selection;
+                }
+            }
+
+            const hasAddon = pilihanAddon.length > 0 || permintaanAddon !== '';
+            if (hasAddon) {
+                if (addonTriggerLabel) addonTriggerLabel.textContent = 'Edit Opsi';
+                setTriggerIcon(addonTriggerIcon, 'pencil');
+                if (addonClear) addonClear.hidden = false;
+                if (addonSummary) {
+                    addonSummary.hidden = false;
+                    addonSummary.textContent = pilihanAddon.map((item) => item.nama + ' × ' + item.jumlah)
+                        .concat(permintaanAddon ? ['Permintaan khusus'] : []).join(' · ');
+                }
+            }
+            if (pilihanVendor) {
+                if (vendorTriggerLabel) vendorTriggerLabel.textContent = 'Edit Opsi';
+                setTriggerIcon(vendorTriggerIcon, 'pencil');
+                if (vendorClear) vendorClear.hidden = false;
+                if (vendorSummary) {
+                    vendorSummary.hidden = false;
+                    const vendorLabel = pilihanVendor.jenisVendor === 'luar'
+                        ? 'Vendor Luar · ' + pilihanVendor.nama
+                        : 'Vendor Dalam';
+                    vendorSummary.textContent = [vendorLabel, ...(pilihanVendor.paket || []).map((item) => item.nama + ' × ' + item.jumlah)].join(' · ');
+                }
+            }
+        }
+
         panel.querySelectorAll('[data-open-room-dialog]').forEach((tombol) => {
             tombol.addEventListener('click', () => {
                 const dialog = document.getElementById(tombol.dataset.openRoomDialog || '');
@@ -857,8 +1144,8 @@
 
         if (durationOptions) {
             durationOptions.addEventListener('change', (peristiwa) => {
-                if (peristiwa.target.matches('input[name="jenis-sesi"]')) {
-                    const radioSesi = durationOptions.querySelector('input[name="jenis-durasi"][value="per_sesi"]');
+                if (peristiwa.target.matches('input[name="jenis_sesi"]')) {
+                    const radioSesi = durationOptions.querySelector('input[name="jenis_durasi"][value="per_sesi"]');
                     if (radioSesi) {
                         radioSesi.checked = true;
                     }
@@ -872,10 +1159,7 @@
             .forEach((input) => {
                 input.addEventListener('input', () => {
                     if (input === startDate && endDate) {
-                        endDate.min = startDate.value;
-                        if (endDate.value < startDate.value) {
-                            endDate.value = startDate.value;
-                        }
+                        perbaruiBatasMultiHari();
                     }
                     if (input === participants) {
                         perbaruiBatasJumlahPorsi();
@@ -884,10 +1168,7 @@
                 });
                 input.addEventListener('change', () => {
                     if (input === startDate && endDate) {
-                        endDate.min = startDate.value;
-                        if (endDate.value < startDate.value) {
-                            endDate.value = startDate.value;
-                        }
+                        perbaruiBatasMultiHari();
                     }
                     if (input === participants) {
                         perbaruiBatasJumlahPorsi();
@@ -933,7 +1214,12 @@
                 button.addEventListener('click', () => {
                     const batas = Number(quantity.max || 0);
                     const langkah = Number(button.dataset.vendorQuantityStep || 0);
-                    quantity.value = String(Math.max(0, Math.min(batas, Math.trunc(Number(quantity.value || 0) + langkah))));
+                    const minimum = Math.max(1, Math.trunc(Number(item.dataset.vendorMinimum || 1)));
+                    const sekarang = Math.trunc(Number(quantity.value || 0));
+                    const berikutnya = langkah > 0
+                        ? (sekarang === 0 ? minimum : sekarang + langkah)
+                        : (sekarang <= minimum ? 0 : sekarang + langkah);
+                    quantity.value = String(Math.max(0, Math.min(batas, berikutnya)));
                     quantity.dispatchEvent(new Event('input', { bubbles: true }));
                 });
             });
@@ -977,7 +1263,7 @@
             if (vendorDalam) {
                 vendorDalam.checked = true;
             }
-            const namaVendor = vendorDialog?.querySelector('[data-vendor-name]');
+            const namaVendor = vendorDialog?.querySelector('input[data-vendor-name]');
             if (namaVendor) {
                 namaVendor.value = '';
             }
@@ -998,6 +1284,461 @@
             renderRingkasanPembayaran();
         });
 
+        pulihkanPilihanOpsi();
         perbaruiTampilanDurasi();
+    });
+
+    /* ---------- Dialog foto profil, sesi, dan pembatalan pemesanan ---------- */
+    document.querySelectorAll('[data-profile-photo-dialog]').forEach((dialog) => {
+        const openButtons = document.querySelectorAll('[data-open-photo-dialog]');
+        const closeButtons = dialog.querySelectorAll('[data-close-photo-dialog]');
+        const chooseButton = dialog.querySelector('[data-photo-choose]');
+        const chooseInput = dialog.querySelector('[data-photo-input]');
+        const uploadInput = dialog.querySelector('[data-photo-file]');
+        const uploadForm = dialog.querySelector('[data-profile-photo-form]');
+        const saveButton = dialog.querySelector('[data-photo-save]');
+        const preview = dialog.querySelector('[data-photo-preview]');
+        const currentLabel = dialog.querySelector('[data-photo-current-label]');
+        const message = dialog.querySelector('[data-photo-message]');
+        const cameraStart = dialog.querySelector('[data-camera-start]');
+        const cameraRepeat = dialog.querySelector('[data-camera-repeat]');
+        const cameraStage = dialog.querySelector('[data-camera-stage]');
+        const cameraVideo = dialog.querySelector('[data-camera-video]');
+        const cameraCapture = dialog.querySelector('[data-camera-capture]');
+        const previewSemula = preview ? Array.from(preview.childNodes, (node) => node.cloneNode(true)) : [];
+        const labelSemula = currentLabel ? currentLabel.textContent : '';
+        let cameraStream = null;
+        let previewUrl = null;
+        let cameraGeneration = 0;
+
+        const tampilkanPesanFoto = (teks) => {
+            if (!message) return;
+            message.textContent = teks;
+            message.hidden = teks === '';
+        };
+
+        const hentikanKamera = () => {
+            cameraGeneration += 1;
+            if (cameraStream) {
+                cameraStream.getTracks().forEach((track) => track.stop());
+                cameraStream = null;
+            }
+            if (cameraVideo) cameraVideo.srcObject = null;
+        };
+
+        const kosongkanFile = () => {
+            if (chooseInput) chooseInput.value = '';
+            if (uploadInput) uploadInput.value = '';
+            if (saveButton) saveButton.disabled = true;
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+        };
+
+        const pulihkanPratinjau = () => {
+            if (preview) preview.replaceChildren(...previewSemula.map((node) => node.cloneNode(true)));
+            if (currentLabel) currentLabel.textContent = labelSemula;
+        };
+
+        const pasangFile = (file) => {
+            if (!file || !uploadInput) return false;
+            if (!['image/jpeg', 'image/png'].includes(file.type)) {
+                kosongkanFile();
+                pulihkanPratinjau();
+                tampilkanPesanFoto('Pilih foto berformat JPG atau PNG.');
+                return false;
+            }
+            if (file.size <= 0 || file.size > 2 * 1024 * 1024) {
+                kosongkanFile();
+                pulihkanPratinjau();
+                tampilkanPesanFoto('Ukuran foto maksimal 2 MB.');
+                return false;
+            }
+
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            uploadInput.files = transfer.files;
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            if (preview) {
+                const image = document.createElement('img');
+                image.src = previewUrl;
+                image.alt = 'Pratinjau foto profil yang dipilih';
+                preview.replaceChildren(image);
+            }
+            if (currentLabel) currentLabel.textContent = 'Pratinjau foto baru';
+            if (saveButton) saveButton.disabled = false;
+            tampilkanPesanFoto('Pastikan pratinjau foto sudah sesuai sebelum menyimpan.');
+            return true;
+        };
+
+        const mulaiKamera = async () => {
+            kosongkanFile();
+            pulihkanPratinjau();
+            if (chooseInput) chooseInput.value = '';
+            hentikanKamera();
+            tampilkanPesanFoto('');
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                tampilkanPesanFoto('Kamera tidak tersedia. Buka aplikasi melalui HTTPS atau localhost, atau unggah foto dari perangkat.');
+                return;
+            }
+
+            const nomorPermintaan = cameraGeneration;
+            try {
+                if (cameraStart) cameraStart.disabled = true;
+                tampilkanPesanFoto('Meminta akses kamera...');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: { facingMode: 'user' },
+                });
+                if (!dialog.open || nomorPermintaan !== cameraGeneration) {
+                    stream.getTracks().forEach((track) => track.stop());
+                    return;
+                }
+                cameraStream = stream;
+                cameraVideo.srcObject = cameraStream;
+                cameraStage.hidden = false;
+                cameraStart.hidden = true;
+                cameraRepeat.hidden = true;
+                await cameraVideo.play();
+            } catch (error) {
+                if (!dialog.open || nomorPermintaan !== cameraGeneration) return;
+                hentikanKamera();
+                cameraStage.hidden = true;
+                cameraStart.hidden = false;
+                const pesan = error && error.name === 'NotAllowedError'
+                    ? 'Izin kamera ditolak. Aktifkan izin kamera di browser atau unggah foto dari perangkat.'
+                    : 'Kamera tidak dapat dibuka. Periksa perangkat kamera atau unggah foto dari perangkat.';
+                tampilkanPesanFoto(pesan);
+            } finally {
+                if (cameraStart) cameraStart.disabled = false;
+            }
+        };
+
+        const resetDialog = () => {
+            hentikanKamera();
+            kosongkanFile();
+            if (preview) preview.replaceChildren(...previewSemula.map((node) => node.cloneNode(true)));
+            if (currentLabel) currentLabel.textContent = labelSemula;
+            if (cameraStage) cameraStage.hidden = true;
+            if (cameraStart) cameraStart.hidden = false;
+            if (cameraRepeat) cameraRepeat.hidden = true;
+            tampilkanPesanFoto('');
+            uploadForm?.querySelectorAll('[data-form-alert]').forEach((alert) => {
+                alert.hidden = true;
+                alert.textContent = '';
+            });
+        };
+
+        openButtons.forEach((button) => button.addEventListener('click', () => dialog.showModal()));
+        closeButtons.forEach((button) => button.addEventListener('click', () => dialog.close()));
+        chooseButton?.addEventListener('click', () => {
+            hentikanKamera();
+            if (cameraStage) cameraStage.hidden = true;
+            if (cameraStart) cameraStart.hidden = false;
+            if (cameraRepeat) cameraRepeat.hidden = true;
+            chooseInput?.click();
+        });
+        chooseInput?.addEventListener('change', () => {
+            hentikanKamera();
+            if (cameraStage) cameraStage.hidden = true;
+            if (cameraStart) cameraStart.hidden = false;
+            if (cameraRepeat) cameraRepeat.hidden = true;
+            if (chooseInput.files && chooseInput.files[0]) pasangFile(chooseInput.files[0]);
+        });
+        cameraStart?.addEventListener('click', mulaiKamera);
+        cameraRepeat?.addEventListener('click', mulaiKamera);
+        cameraCapture?.addEventListener('click', () => {
+            if (!cameraVideo || !cameraVideo.videoWidth || !cameraVideo.videoHeight) {
+                tampilkanPesanFoto('Pratinjau kamera belum siap. Coba lagi sebentar.');
+                return;
+            }
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 1280 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+            canvas.width = Math.round(cameraVideo.videoWidth * scale);
+            canvas.height = Math.round(cameraVideo.videoHeight * scale);
+            canvas.getContext('2d')?.drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    tampilkanPesanFoto('Foto tidak dapat diproses. Coba ambil ulang.');
+                    return;
+                }
+                const file = new File([blob], 'foto-profil.jpg', { type: 'image/jpeg' });
+                hentikanKamera();
+                if (cameraStage) cameraStage.hidden = true;
+                if (cameraRepeat) cameraRepeat.hidden = false;
+                pasangFile(file);
+            }, 'image/jpeg', 0.84);
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener('close', resetDialog);
+        dialog.addEventListener('cancel', hentikanKamera);
+        window.addEventListener('pagehide', hentikanKamera, { once: true });
+    });
+
+    document.querySelectorAll('[data-logout-dialog]').forEach((dialog) => {
+        const openButtons = document.querySelectorAll('[data-open-logout-dialog]');
+        const closeButtons = dialog.querySelectorAll('[data-close-logout-dialog]');
+
+        openButtons.forEach((button) => button.addEventListener('click', () => dialog.showModal()));
+        closeButtons.forEach((button) => button.addEventListener('click', () => dialog.close()));
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+
+    document.querySelectorAll('[data-cancel-dialog]').forEach((dialog) => {
+        const openButton = document.querySelector('[data-open-cancel-dialog]');
+        const closeButtons = dialog.querySelectorAll('[data-close-cancel-dialog]');
+        openButton?.addEventListener('click', () => dialog.showModal());
+        closeButtons.forEach((button) => button.addEventListener('click', () => dialog.close()));
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    });
+
+    /* ---------- Kewajiban kategori pada formulir laporan ---------- */
+    document.querySelectorAll('[data-report-form]').forEach((form) => {
+        const kategori = form.querySelector('[data-report-category]');
+        const booking = form.querySelector('[data-report-booking]');
+        const bukti = form.querySelector('[data-report-proof]');
+        const wajibBooking = form.querySelector('[data-report-booking-required]');
+        const petunjukBooking = form.querySelector('[data-report-booking-hint]');
+        const wajibBukti = form.querySelector('[data-report-proof-required]');
+        const labelKategori = form.querySelector('[data-report-category-label]');
+        const admin = form.dataset.reportAdmin === '1';
+
+        const sinkronkan = () => {
+            const nilai = kategori?.value || '';
+            const perluBooking = admin || ['Kerusakan', 'Kehilangan', 'Keterlambatan'].includes(nilai);
+            const perluBukti = nilai === 'Kerusakan';
+            if (booking) booking.required = perluBooking;
+            if (bukti) bukti.required = perluBukti;
+            if (wajibBooking) wajibBooking.hidden = !perluBooking;
+            if (petunjukBooking) petunjukBooking.textContent = perluBooking ? ' (wajib)' : ' (opsional untuk kategori ini)';
+            if (wajibBukti) wajibBukti.hidden = !perluBukti;
+            if (labelKategori) labelKategori.textContent = 'Kategori: ' + nilai;
+        };
+
+        kategori?.addEventListener('change', sinkronkan);
+        sinkronkan();
+    });
+
+    /* ---------- Tombol cetak invoice ---------- */
+    document.querySelectorAll('[data-print-invoice]').forEach((button) => {
+        button.addEventListener('click', () => window.print());
+    });
+
+    /* ---------- Status bayar dan hitung mundur di halaman QRIS ---------- */
+    document.querySelectorAll('[data-payment-poll]').forEach((panel) => {
+        const idBooking = panel.dataset.bookingId || '';
+        const deadline = Number(panel.dataset.deadline || 0) * 1000;
+        const countdown = panel.querySelector('[data-payment-countdown]');
+        const status = panel.querySelector('[data-payment-status]');
+        const notice = panel.querySelector('[data-payment-notice]');
+        const statusPill = panel.querySelector('[data-payment-status-pill] .pill');
+        const invoiceStatus = document.querySelector('.print-invoice [data-payment-status]');
+        const invoiceBookingStatus = document.querySelector('.print-invoice [data-booking-status]');
+        const form = panel.querySelector('[data-payment-start-form]');
+        let sudahLunas = false;
+        let sedangCek = false;
+
+        const renderCountdown = () => {
+            if (!countdown || !deadline || sudahLunas) {
+                return;
+            }
+            const sisa = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+            if (sisa === 0) {
+                countdown.textContent = 'Memeriksa batas waktu…';
+                return;
+            }
+            const jam = Math.floor(sisa / 3600);
+            const menit = Math.floor((sisa % 3600) / 60);
+            const detik = sisa % 60;
+            countdown.textContent = [jam, menit, detik]
+                .map((angka) => String(angka).padStart(2, '0')).join(':');
+        };
+
+        const cekStatus = async () => {
+            if (sedangCek || sudahLunas || !idBooking) {
+                return;
+            }
+            sedangCek = true;
+            try {
+                const response = await fetch('/api/pemesanan.php?action=status&id=' + encodeURIComponent(idBooking), {
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' },
+                });
+                const result = await response.json();
+                if (!result.ok || !result.data) {
+                    return;
+                }
+                if (result.data.status_pembayaran === 'Lunas') {
+                    sudahLunas = true;
+                    if (status) status.textContent = 'Lunas';
+                    if (invoiceStatus) invoiceStatus.textContent = 'Lunas';
+                    if (notice) notice.textContent = 'Pembayaran berhasil disimulasikan. Pemesanan Anda sudah lunas.';
+                    if (countdown) countdown.textContent = 'Pembayaran berhasil';
+                    form?.setAttribute('hidden', '');
+                    panel.querySelector('.qris-code')?.setAttribute('hidden', '');
+                    panel.querySelector('.payment-simulation-link')?.setAttribute('hidden', '');
+                    if (statusPill) {
+                        statusPill.className = 'pill pill--approved';
+                        statusPill.textContent = 'Lunas';
+                    }
+                    panel.classList.add('payment-panel--paid');
+                } else if (result.data.status_pemesanan === 'Dibatalkan') {
+                    sudahLunas = true;
+                    if (invoiceBookingStatus) invoiceBookingStatus.textContent = 'Dibatalkan';
+                    if (status) status.textContent = result.data.status_pembayaran || 'Belum Dibayar';
+                    if (invoiceStatus) invoiceStatus.textContent = result.data.status_pembayaran || 'Belum Dibayar';
+                    if (notice) {
+                        notice.textContent = result.data.alasan_pembatalan === 'Batas waktu pembayaran terlewati.'
+                            ? 'Batas pembayaran terlewati. Pemesanan dibatalkan dan QR tidak berlaku.'
+                            : 'Pemesanan telah dibatalkan dan QR tidak berlaku.';
+                    }
+                    if (countdown) countdown.textContent = 'Waktu pembayaran berakhir';
+                    form?.setAttribute('hidden', '');
+                    panel.querySelector('.qris-code')?.setAttribute('hidden', '');
+                    panel.querySelector('.payment-simulation-link')?.setAttribute('hidden', '');
+                    if (statusPill) {
+                        statusPill.className = 'pill pill--cancelled';
+                        statusPill.textContent = result.data.status_pembayaran || 'Belum Dibayar';
+                    }
+                    panel.classList.add('payment-panel--expired');
+                }
+            } catch (error) {
+                // Kegagalan polling tidak mengubah status; percobaan berikutnya akan memeriksa lagi.
+            } finally {
+                sedangCek = false;
+            }
+        };
+
+        renderCountdown();
+        cekStatus();
+        window.setInterval(renderCountdown, 1000);
+        window.setInterval(cekStatus, 5000);
+    });
+
+    /* ---------- Form pencarian/filter riwayat ---------- */
+    document.querySelectorAll('[data-admin-price-form]').forEach((form) => {
+        const panel = form.closest('.admin-approval-panel');
+        const total = panel?.querySelector('[data-admin-total-preview]');
+        const label = panel?.querySelector('[data-admin-total-label]');
+        const note = panel?.querySelector('[data-admin-total-note]');
+        const button = form.querySelector('[type="submit"]');
+        const fields = [...(panel?.querySelectorAll('[data-admin-price]') || [])];
+        const dasar = Number(total?.dataset.base || 0);
+        const rupiahAdmin = (nilai) => 'Rp' + Math.round(nilai).toLocaleString('id-ID');
+
+        const renderTotalAdmin = () => {
+            let jumlah = dasar;
+            let lengkap = true;
+
+            fields.forEach((field) => {
+                if (field.value === '' || !field.validity.valid) {
+                    lengkap = false;
+                    return;
+                }
+
+                const harga = Number(field.value);
+                const kuantitas = Number(field.dataset.quantity || 0);
+                const subtotal = harga * kuantitas;
+                if (!Number.isSafeInteger(harga) || !Number.isSafeInteger(kuantitas)
+                    || kuantitas < 1 || !Number.isSafeInteger(subtotal)) {
+                    lengkap = false;
+                    return;
+                }
+                jumlah += subtotal;
+            });
+
+            if (!Number.isSafeInteger(jumlah) || jumlah <= 0 || jumlah > 9999999999) {
+                lengkap = false;
+            }
+
+            if (total) {
+                total.textContent = rupiahAdmin(lengkap ? jumlah : dasar);
+            }
+            if (label) {
+                label.textContent = lengkap ? 'Total final' : 'Subtotal sementara';
+            }
+            if (note) {
+                note.textContent = lengkap
+                    ? 'Total final ini akan disimpan bersama harga setiap opsi saat pemesanan disetujui.'
+                    : 'Isi harga final seluruh opsi yang memerlukan penetapan. Nilai di atas masih subtotal sementara.';
+            }
+            if (button) {
+                const diblokir = button.dataset.adminBlocked === 'true';
+                button.disabled = diblokir || !lengkap;
+                button.setAttribute('aria-disabled', String(button.disabled));
+            }
+        };
+
+        fields.forEach((field) => {
+            field.addEventListener('input', renderTotalAdmin);
+            field.addEventListener('change', renderTotalAdmin);
+        });
+        renderTotalAdmin();
+    });
+
+    document.querySelectorAll('[data-booking-filter-reset]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const form = button.closest('form');
+            if (!form) return;
+            form.querySelectorAll('select, input').forEach((field) => { field.value = ''; });
+            form.requestSubmit();
+        });
+    });
+
+    document.querySelectorAll('[data-booking-countdown]').forEach((element) => {
+        const deadline = Number(element.dataset.deadline || 0) * 1000;
+        if (!deadline) return;
+        const update = () => {
+            const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+            if (remaining === 0) {
+                element.textContent = 'Segera berakhir';
+                element.classList.add('is-expiring');
+                return;
+            }
+            const hours = Math.floor(remaining / 3600);
+            const minutes = Math.floor((remaining % 3600) / 60);
+            const seconds = remaining % 60;
+            element.textContent = [hours, minutes, seconds]
+                .map((number) => String(number).padStart(2, '0')).join(':');
+        };
+        update();
+        window.setInterval(update, 1000);
+    });
+
+    /* ---------- Masa aktif QRIS simulasi denda ---------- */
+    document.querySelectorAll('[data-fine-countdown]').forEach((element) => {
+        const deadline = Number(element.dataset.fineCountdown || 0) * 1000;
+        if (!deadline) return;
+        const update = () => {
+            const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+            if (remaining === 0) {
+                element.textContent = 'Kedaluwarsa';
+                element.classList.add('is-expiring');
+                return;
+            }
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+            element.textContent = [minutes, seconds]
+                .map((number) => String(number).padStart(2, '0')).join(':');
+        };
+        update();
+        window.setInterval(update, 1000);
+    });
+
+    /* ---------- Tandai pembaruan laporan Admin sudah dibaca ---------- */
+    document.querySelectorAll('[data-mark-report-read]').forEach((element) => {
+        const idLaporan = element.dataset.markReportRead || '';
+        if (!idLaporan) return;
+        kirim('/api/pelaporan.php?action=tandai-dibaca', { id_laporan: idLaporan }).catch(() => {});
     });
 })();

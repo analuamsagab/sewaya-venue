@@ -9,7 +9,7 @@ function nav_public(string $aktif = 'beranda'): string
         ['beranda', 'Beranda',  url('beranda'), false],
         ['katalog', 'Katalog',  url('katalog'), false],
         ['tentang', 'Tentang',  null,           true],
-        ['profil',  'Profil',   null,           true],
+        ['profil',  'Profil',   $masuk ? url('profil') : null, !$masuk],
     ];
 
     $html = '<header class="site-header"><nav class="site-nav" aria-label="Navigasi utama">';

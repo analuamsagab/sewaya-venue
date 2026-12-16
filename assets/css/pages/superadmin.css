@@ -1,0 +1,246 @@
+/* Modul Superadmin: pengelolaan akun, konfigurasi, backup, dan profil. */
+.page-superadmin { min-height: 100vh; }
+
+.sa-account-cards,
+.sa-backup-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.sa-account-table td strong,
+.sa-account-table td small,
+.sa-backup-table td strong,
+.sa-backup-table td small { display: block; }
+
+.sa-account-table td small,
+.sa-backup-table td small { margin-top: 3px; color: var(--text-muted); font-size: var(--text-xs); }
+
+.sa-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin: 16px 0 18px;
+}
+
+.sa-filter .eval-activity-search { flex: 1 1 260px; min-width: 0; }
+
+.sa-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.sa-row-actions form { margin: 0; }
+.sa-row-actions .btn { white-space: nowrap; }
+
+.sa-config-form { display: grid; gap: 18px; }
+
+.sa-config-form--split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    align-items: start;
+}
+
+.sa-config-form--split > .admin-service-card:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+.sa-config-form--split > .admin-service-card:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+.sa-config-form--split > .admin-service-card:nth-of-type(3) { grid-column: 2; grid-row: 1 / span 2; }
+.sa-config-form--split > .admin-service-form-actions { grid-column: 1 / -1; }
+
+.sa-config-form .admin-service-fields--two { max-width: none; }
+
+.sa-config-form .admin-service-field select {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--bg-card);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.sa-config-form .admin-service-field select:focus {
+    border-color: var(--brown-500);
+    outline: 0;
+    box-shadow: var(--focus-ring);
+}
+
+.sa-field-note { color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; line-height: 1.5; }
+
+.sa-master-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.sa-master-panel { margin-top: 20px; }
+
+.sa-master-list { display: grid; gap: 1px; background: var(--border-soft); border-radius: var(--r-md); overflow: hidden; }
+
+.sa-master-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 16px;
+    background: var(--bg-card);
+    color: var(--text-soft);
+    font-size: var(--text-sm);
+}
+
+.sa-master-row strong { color: var(--ink-900); font-weight: 600; }
+
+.sa-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    color: var(--primary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.sa-access-form { display: grid; gap: 16px; }
+
+.sa-access-group { margin: 0; }
+
+.sa-access-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sa-access-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--bg-card);
+    cursor: pointer;
+}
+
+.sa-access-item:hover { border-color: var(--border-strong); }
+
+.sa-access-item input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--brown-500); flex: none; }
+
+.sa-access-item span { display: grid; gap: 2px; min-width: 0; }
+.sa-access-item strong { color: var(--ink-900); font-size: var(--text-sm); font-weight: 600; }
+.sa-access-item small { color: var(--text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+
+.sa-restore { position: relative; }
+
+.sa-restore > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.sa-restore > summary::-webkit-details-marker { display: none; }
+
+.sa-restore[open] > summary { border-color: var(--primary); color: var(--primary); }
+
+.sa-restore__form {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 7px);
+    right: 0;
+    display: grid;
+    gap: 9px;
+    width: min(290px, 80vw);
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+}
+
+.sa-restore__form p { color: var(--text-soft); font-size: var(--text-xs); line-height: 1.5; }
+
+.sa-restore__form input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--bg-app);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-sm);
+}
+
+.sa-restore__form input:focus { border-color: var(--brown-500); outline: 0; box-shadow: var(--focus-ring); }
+
+.sa-dashboard-stats { margin-bottom: 20px; }
+
+.sa-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.sa-status-list {
+    display: grid;
+    gap: 0;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sa-status-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 3px 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.sa-status-list > li:last-child { border-bottom: 0; }
+
+.sa-status-list > li > span { color: var(--text-muted); font-size: var(--text-sm); }
+
+.sa-status-list > li > strong {
+    color: var(--ink-900);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: right;
+}
+
+.sa-status-list > li > small {
+    grid-column: 1 / -1;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+}
+
+.sa-system-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+@media (max-width: 1100px) {
+    .sa-account-cards,
+    .sa-backup-cards,
+    .sa-master-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-dashboard-grid { grid-template-columns: 1fr; }
+    .sa-config-form--split { grid-template-columns: 1fr; }
+    .sa-config-form--split > .admin-service-card:nth-of-type(1),
+    .sa-config-form--split > .admin-service-card:nth-of-type(2),
+    .sa-config-form--split > .admin-service-card:nth-of-type(3) {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .sa-account-cards,
+    .sa-backup-cards,
+    .sa-master-grid,
+    .sa-access-list { grid-template-columns: 1fr; }
+    .sa-row-actions { width: 100%; }
+    .sa-restore__form { position: static; width: 100%; margin-top: 7px; }
+}

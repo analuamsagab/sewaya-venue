@@ -20,6 +20,7 @@ return [
         'debug'    => filter_var(getenv('VELORA_APP_DEBUG') ?: 'true', FILTER_VALIDATE_BOOLEAN),
         'session_idle_minutes' => 30,
         'reset_token_minutes'  => 60,
+        'ticket_key' => getenv('VELORA_TICKET_KEY') ?: '',
     ],
     'smtp' => [
         'enabled'     => filter_var(getenv('VELORA_SMTP_ENABLED') ?: 'false', FILTER_VALIDATE_BOOLEAN),

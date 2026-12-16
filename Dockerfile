@@ -18,10 +18,13 @@ COPY . /var/www/html/
 # Memastikan file config.php ada di dalam container dan folder uploads yang akan digunakan untuk upload file
 RUN cp config/config.example.php config/config.php \
     && mkdir -p uploads \
-    && chown -R www-data:www-data uploads
-
-RUN cp config/creds-example.env config/creds.env
+    && chown -R www-data:www-data uploads \
+    && mkdir -p /var/www/velora-private/laporan \
+    && chown -R www-data:www-data /var/www/velora-private
 
 EXPOSE 80
 
 CMD ["apache2-foreground"]
+
+
+# Hidup Docker

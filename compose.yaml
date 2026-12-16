@@ -20,6 +20,7 @@ services:
 
       # Creds SMTP Relay
       VELORA_APP_URL: ${VELORA_APP_URL}
+      VELORA_TICKET_KEY: ${VELORA_TICKET_KEY}
       VELORA_SMTP_ENABLED: ${VELORA_SMTP_ENABLED}
       VELORA_SMTP_HOST: ${VELORA_SMTP_HOST}
       VELORA_SMTP_PORT: ${VELORA_SMTP_PORT}
@@ -37,12 +38,17 @@ services:
     # Directory Upload
     volumes:
       - uploads:/var/www/html/uploads
+      - reports:/var/www/velora-private
+
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: mysql:latest
     container_name: db-velora
     ports:
-      - "3306:3306"
+      - ${VELORA_DB_PORT}:3306
     networks:
       - velora-network
     environment:
@@ -63,9 +69,13 @@ services:
 # Membuat volume untuk menyimpan data db
 volumes:
   uploads:
+  reports:
   db_data:
 
 # Declare external network
 networks:
   velora-network:
     external: true
+
+
+# Hidup Docker

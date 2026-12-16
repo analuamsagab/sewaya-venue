@@ -17,6 +17,7 @@ function kolom_input(array $o): string
     $wajib       = !empty($o['wajib']);
     $kelas       = 'field' . (!empty($o['kelas']) ? ' ' . $o['kelas'] : '');
     $validasi    = (string) ($o['validasi'] ?? '');
+    $toggleSandi = !empty($o['toggle_sandi']) && $tipe === 'password';
 
     $atribut = ' id="' . e($id) . '" name="' . e($nama) . '" type="' . e($tipe) . '"';
     $atribut .= ' value="' . e($nilai) . '"';
@@ -48,7 +49,15 @@ function kolom_input(array $o): string
     if ($label !== '') {
         $html .= '<label class="field__label" for="' . e($id) . '">' . e($label) . '</label>';
     }
-    $html .= '<input class="input"' . $atribut . '>';
+    $input = '<input class="input"' . $atribut . '>';
+    if ($toggleSandi) {
+        $html .= '<div class="input-wrap">' . $input
+            . '<button class="input-wrap__toggle" type="button" data-toggle-password'
+            . ' aria-label="Tampilkan kata sandi" aria-controls="' . e($id) . '" aria-pressed="false">'
+            . ikon('eye') . '</button></div>';
+    } else {
+        $html .= $input;
+    }
     if ($hint !== '') {
         $html .= '<p class="field__hint">' . e($hint) . '</p>';
     }

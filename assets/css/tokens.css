@@ -72,6 +72,7 @@
     --text-md:  13px;
     --text-base: 15px;
     --text-lg:  20px;
+    --text-stat: 30px;
 
     /* radius */
     --r-xs: 2px;
@@ -84,12 +85,13 @@
     --shadow-nav:    0 1px 0 rgba(38, 33, 26, 0.08);
     --shadow-search: 0 16px 25px rgba(38, 33, 26, 0.13);
     --shadow-card:   0 6px 18px rgba(38, 33, 26, 0.06);
+    --overlay-dialog: rgba(39, 39, 31, 0.48);
     --focus-ring:    0 0 0 3px rgba(111, 81, 59, 0.16);
     --overlay-hero:  linear-gradient(90deg, rgba(227, 216, 202, 0.97) 0%, rgba(227, 216, 202, 0.63) 45%, rgba(227, 216, 202, 0.02) 100%);
     --overlay-hero-mobile: linear-gradient(180deg, rgba(227, 216, 202, 0.96) 0%, rgba(227, 216, 202, 0.86) 55%, rgba(227, 216, 202, 0.50) 100%);
 
     /* layout */
-    --sidebar-w: 222px;
+    --sidebar-w: 250px;
     --header-h:  92px;
     --page-pad:  32px;
     --content-max: 1431px;

@@ -29,6 +29,7 @@ auth_buka('auth--kaps');
         'placeholder'  => 'Masukkan kata sandi',
         'autocomplete' => 'current-password',
         'wajib'        => true,
+        'toggle_sandi' => true,
     ]) ?>
 
     <div class="auth__row auth__row--kanan">

@@ -5,7 +5,7 @@ function daftar_kategori_ruangan(): array
 {
     $stmt = db()->query(
         "SELECT DISTINCT kategori FROM room
-         WHERE kategori IS NOT NULL AND kategori <> ''
+         WHERE aktif = 1 AND kategori IS NOT NULL AND kategori <> ''
          ORDER BY kategori ASC"
     );
 
@@ -31,7 +31,10 @@ function fasilitas_ruangan(array $ruangan): array
 
 function daftar_fasilitas_ruangan(): array
 {
-    $stmt = db()->query('SELECT fasilitas FROM room WHERE fasilitas IS NOT NULL');
+    $stmt = db()->query(
+        'SELECT fasilitas FROM room
+         WHERE aktif = 1 AND spesifikasi_terverifikasi = 1 AND fasilitas IS NOT NULL'
+    );
     $hasil = [];
 
     foreach ($stmt->fetchAll() as $baris) {
@@ -47,7 +50,13 @@ function daftar_fasilitas_ruangan(): array
 
 function foto_ruangan(string|null $foto): string
 {
-    $nama = basename((string) $foto);
+    $foto = (string) $foto;
+    if (preg_match('#\Auploads/ruangan/[a-f0-9]{32}\.(?:jpg|png|webp)\z#D', $foto) === 1
+        && is_file(APP_ROOT . '/' . $foto)) {
+        return '/' . $foto;
+    }
+
+    $nama = basename($foto);
     $ekstensi = strtolower(pathinfo($nama, PATHINFO_EXTENSION));
     $diizinkan = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -76,12 +85,14 @@ function kartu_ruangan(array $ruangan): string
 {
     $id = (int) ($ruangan['id_room'] ?? 0);
     $nama = (string) ($ruangan['nama'] ?? 'Ruangan');
-    $fasilitas = array_slice(fasilitas_ruangan($ruangan), 0, 2);
+    $terverifikasi = (bool) ($ruangan['spesifikasi_terverifikasi'] ?? false);
+    $fasilitas = $terverifikasi ? array_slice(fasilitas_ruangan($ruangan), 0, 2) : [];
     $meta = [
         (int) ($ruangan['kapasitas'] ?? 0) . ' orang',
+        'Setiap hari · 08.00–17.00 WIB',
     ];
 
-    if (!empty($ruangan['luas'])) {
+    if ($terverifikasi && !empty($ruangan['luas'])) {
         $meta[] = (int) $ruangan['luas'] . ' m²';
     }
     foreach ($fasilitas as $namaFasilitas) {

@@ -5,6 +5,8 @@ function topbar(string $judul, int $notifikasi = 0): string
 {
     $user = auth_user();
     $nama = nama_singkat((string) ($user['nama_lengkap'] ?? ''));
+    $role = (string) ($user['role'] ?? '');
+    $tautanProfil = $role === 'Superadmin' ? 'superadmin-profil' : ($role === 'Admin' ? 'admin-profil' : 'profil');
 
     ob_start();
     ?>
@@ -23,10 +25,10 @@ function topbar(string $judul, int $notifikasi = 0): string
             <?php endif; ?>
         </button>
 
-        <div class="topbar__user">
-            <?= ikon('user-round') ?>
+        <a class="topbar__user" href="<?= e(url($tautanProfil)) ?>" aria-label="Buka pengaturan profil">
+            <?= avatar_profil($user, 'topbar__avatar') ?>
             <span><?= e($nama) ?></span>
-        </div>
+        </a>
     </header>
     <?php
 

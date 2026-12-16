@@ -8,6 +8,13 @@ function e(?string $value): string
 
 function nama_aplikasi(): string
 {
+    if (function_exists('superadmin_setting')) {
+        $nama = superadmin_setting('nama_platform', '');
+        if ($nama !== '') {
+            return $nama;
+        }
+    }
+
     return (string) config('app.name', 'VELORA');
 }
 
@@ -40,6 +47,26 @@ function url_absolut(string $page, array $params = []): string
 function api_auth(string $aksi): string
 {
     return '/api/auth.php?action=' . rawurlencode($aksi);
+}
+
+function api_profil(string $aksi): string
+{
+    return '/api/profil.php?action=' . rawurlencode($aksi);
+}
+
+function api_superadmin_akun(string $aksi): string
+{
+    return '/api/superadmin-akun.php?action=' . rawurlencode($aksi);
+}
+
+function api_superadmin_konfigurasi(string $aksi): string
+{
+    return '/api/superadmin-konfigurasi.php?action=' . rawurlencode($aksi);
+}
+
+function api_superadmin_backup(string $aksi): string
+{
+    return '/api/superadmin-backup.php?action=' . rawurlencode($aksi);
 }
 
 function asset(string $path): string
@@ -210,6 +237,20 @@ function flash_get(string $key): ?string
 function valid_email(string $email): bool
 {
     return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+}
+
+function sandi_memenuhi_kebijakan(string $sandi): bool
+{
+    return strlen($sandi) <= 72
+        && mb_strlen($sandi) >= 8
+        && preg_match('/\p{Lu}/u', $sandi) === 1
+        && preg_match('/\p{Ll}/u', $sandi) === 1
+        && (preg_match('/\p{N}/u', $sandi) === 1 || preg_match('/[\p{S}\p{P}]/u', $sandi) === 1);
+}
+
+function pesan_kebijakan_sandi(): string
+{
+    return 'Kata sandi 8–72 byte, memuat huruf besar dan kecil, serta angka atau simbol.';
 }
 
 /**

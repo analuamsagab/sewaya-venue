@@ -45,7 +45,14 @@ switch ($aksi) {
         if (!$hasil['ok']) {
             $percobaan[] = time();
             $_SESSION['login_attempts'] = $percobaan;
-            json_error((string) $hasil['message'], ['email' => 'Periksa email dan kata sandi.'], 401);
+            if (str_contains(mb_strtolower((string) $hasil['message']), 'tidak aktif')) {
+                json_error((string) $hasil['message'], [], 401);
+            }
+            json_error(
+                'Email atau kata sandi tidak sesuai. Silakan periksa kembali kredensial Anda.',
+                ['password' => 'Email atau kata sandi tidak sesuai.'],
+                401
+            );
         }
 
         unset($_SESSION['login_attempts']);
@@ -74,7 +81,6 @@ switch ($aksi) {
         $email = mb_strtolower(trim((string) ($input['email'] ?? '')));
         $telp = normalisasi_telepon((string) ($input['no_telp'] ?? ''));
         $password = (string) ($input['password'] ?? '');
-        $ulangi = (string) ($input['ulangi_password'] ?? '');
 
         $galat = [];
         if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100) {
@@ -88,9 +94,6 @@ switch ($aksi) {
         }
         if (!sandi_memenuhi_kebijakan($password)) {
             $galat['password'] = pesan_kebijakan_sandi();
-        }
-        if ($password !== $ulangi) {
-            $galat['ulangi_password'] = 'Ulangan kata sandi tidak sama.';
         }
         if ($galat !== []) {
             json_error('Periksa kembali isian Anda.', $galat);
@@ -136,8 +139,7 @@ switch ($aksi) {
             throw $e;
         }
 
-        flash_set('success', 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.');
-        json_ok(['redirect' => url('login')], 'Pendaftaran berhasil. Silakan masuk.');
+        json_ok(['nama' => $nama], 'Pendaftaran berhasil.');
 
         // no break
     case 'lupa-sandi':
@@ -275,7 +277,10 @@ switch ($aksi) {
             throw $e;
         }
 
-        flash_set('success', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.');
+        flash_set(
+            'password_reset',
+            'Kata sandi akun VELORA berhasil diperbarui. Silakan masuk kembali dengan kata sandi baru.'
+        );
         json_ok(['redirect' => url('login')], 'Kata sandi berhasil diperbarui.');
 
         // no break

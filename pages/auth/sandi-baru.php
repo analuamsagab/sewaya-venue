@@ -16,55 +16,75 @@ if ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token) === 1) {
     $reset = $stmt->fetch() ?: null;
 }
 
+$masaBerlakuMenit = max(1, (int) config('app.reset_token_minutes', 60));
+
 halaman_mulai('Kata Sandi Baru', 'page-auth', ['/assets/css/pages/auth.css']);
-auth_buka();
+auth_buka(
+    'auth--reset',
+    'Keamanan akun terjaga.',
+    'Demi perlindungan akun, tautan pemulihan hanya berlaku satu kali selama ' . $masaBerlakuMenit . ' menit.'
+);
 ?>
 
 <?php if ($reset === null): ?>
-    <?= auth_judul('Kata Sandi Baru', 'Tautan Tidak Berlaku', 'Tautan reset sudah kedaluwarsa atau pernah dipakai. Minta tautan baru untuk melanjutkan.') ?>
-    <div class="alert alert--error">Tautan reset tidak valid.</div>
-    <p class="auth__footer auth__footer--tengah">
-        <a class="link" href="<?= e(url('lupa-sandi')) ?>">Minta tautan baru</a>
-    </p>
+    <section class="auth__result auth__result--error" role="status">
+        <span class="auth__result-icon auth__result-icon--error"><?= ikon('circle-alert', 'icon icon--lg') ?></span>
+        <h1>Link Reset Tidak Valid</h1>
+        <p>Tautan pengaturan ulang kata sandi ini sudah kedaluwarsa atau pernah digunakan. Silakan ajukan tautan baru.</p>
+        <div class="auth__result-actions">
+            <a class="btn btn--primary btn--block" href="<?= e(url('lupa-sandi')) ?>">Minta Tautan Reset Baru</a>
+        </div>
+    </section>
 <?php else: ?>
-    <?= auth_judul('Kata Sandi Baru', 'Selamat Datang', 'Buat kata sandi baru untuk akun ' . (string) $reset['email'] . '.') ?>
+    <div class="auth__view" data-auth-view>
+        <?= auth_judul('', 'Buat kata sandi baru', 'Masukkan kata sandi baru yang kuat untuk akun VELORA Anda.', false) ?>
 
-    <form class="auth__form auth__form--rapat" method="post" action="<?= e(api_auth('sandi-baru')) ?>" data-ajax novalidate>
-        <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
-        <input type="hidden" name="token" value="<?= e($token) ?>">
-        <?= auth_alert() ?>
+        <form class="auth__form auth__form--compact" method="post" action="<?= e(api_auth('sandi-baru')) ?>" data-ajax data-auth-reset data-error-target="#reset-invalid" novalidate>
+            <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="token" value="<?= e($token) ?>">
+            <?= auth_alert() ?>
 
-        <?= kolom_input([
-            'name'         => 'password',
-            'label'        => 'Kata Sandi',
-            'tipe'         => 'password',
-            'placeholder'  => '8+ karakter, huruf besar-kecil, angka atau simbol',
-            'autocomplete' => 'new-password',
-            'min'          => 8,
-            'wajib'        => true,
-            'validasi'     => 'sandi',
-            'hint'         => 'Gunakan kata sandi maksimal 72 byte agar aman disimpan.',
-            'toggle_sandi' => true,
-        ]) ?>
-        <?= meter_sandi('password') ?>
+            <?= kolom_input([
+                'name'         => 'password',
+                'label'        => 'Kata sandi baru',
+                'tipe'         => 'password',
+                'placeholder'  => 'Min. 8 karakter, huruf besar-kecil, angka atau simbol',
+                'autocomplete' => 'new-password',
+                'min'          => 8,
+                'wajib'        => true,
+                'validasi'     => 'sandi',
+                'toggle_sandi' => true,
+            ]) ?>
 
-        <?= kolom_input([
-            'name'         => 'ulangi_password',
-            'label'        => 'Ulangi Kata Sandi',
-            'tipe'         => 'password',
-            'placeholder'  => 'Ketik ulang kata sandi',
-            'autocomplete' => 'new-password',
-            'min'          => 8,
-            'wajib'        => true,
-            'validasi'     => 'ulangi',
-            'toggle_sandi' => true,
-        ]) ?>
+            <?= kolom_input([
+                'name'         => 'ulangi_password',
+                'label'        => 'Konfirmasi kata sandi baru',
+                'tipe'         => 'password',
+                'placeholder'  => 'Ulangi kata sandi baru',
+                'autocomplete' => 'new-password',
+                'min'          => 8,
+                'wajib'        => true,
+                'validasi'     => 'ulangi',
+                'toggle_sandi' => true,
+            ]) ?>
 
-        <?= tombol('Buat Kata Sandi', [
-            'tipe'  => 'submit',
-            'kelas' => 'auth__submit auth__submit--tengah',
-        ]) ?>
-    </form>
+            <?= tombol('Simpan Kata Sandi Baru', [
+                'tipe'  => 'submit',
+                'blok'  => true,
+                'kelas' => 'auth__submit',
+            ]) ?>
+        </form>
+    </div>
+
+    <section class="auth__result auth__result--error" id="reset-invalid" data-auth-invalid role="status" tabindex="-1" hidden>
+        <span class="auth__result-icon auth__result-icon--error"><?= ikon('circle-alert', 'icon icon--lg') ?></span>
+        <h1>Link Reset Tidak Valid</h1>
+        <p>Tautan pengaturan ulang kata sandi ini sudah kedaluwarsa atau pernah digunakan. Silakan ajukan tautan baru.</p>
+        <div class="auth__result-actions">
+            <a class="btn btn--primary btn--block" href="<?= e(url('lupa-sandi')) ?>">Minta Tautan Reset Baru</a>
+        </div>
+    </section>
+
 <?php endif; ?>
 
 <?php

@@ -34,7 +34,30 @@
         }
 
         kotak.hidden = pesan === '';
-        kotak.textContent = pesan;
+        kotak.replaceChildren();
+        if (pesan !== '') {
+            if (form.classList.contains('auth__form')) {
+                const judul = document.createElement('strong');
+                const deskripsi = document.createElement('span');
+                judul.className = 'auth__alert-title';
+                deskripsi.className = 'auth__alert-message';
+
+                if (form.hasAttribute('data-auth-login')) {
+                    judul.textContent = variasi === 'info' ? 'Akun Dinonaktifkan' : 'Login Gagal';
+                } else if (form.dataset.successTarget === '#register-success') {
+                    judul.textContent = 'Registrasi Gagal';
+                } else if (form.hasAttribute('data-auth-reset')) {
+                    judul.textContent = 'Kata Sandi Belum Diperbarui';
+                } else {
+                    judul.textContent = 'Periksa Kembali';
+                }
+
+                deskripsi.textContent = pesan;
+                kotak.append(judul, deskripsi);
+            } else {
+                kotak.textContent = pesan;
+            }
+        }
         kotak.setAttribute('role', 'alert');
         kotak.classList.remove('alert--error', 'alert--success', 'alert--info');
         kotak.classList.add('alert--' + variasi);
@@ -73,6 +96,10 @@
                 if (new TextEncoder().encode(nilai).length > 72) return 'Kata sandi maksimal 72 byte.';
                 if (!/\p{Lu}/u.test(nilai) || !/\p{Ll}/u.test(nilai)) return 'Gunakan huruf besar dan huruf kecil.';
                 if (!/[\p{N}\p{S}\p{P}]/u.test(nilai)) return 'Tambahkan angka atau simbol.';
+                return null;
+
+            case 'login-sandi':
+                if (nilai === '') return 'Kata sandi wajib diisi.';
                 return null;
 
             case 'ulangi': {
@@ -176,6 +203,10 @@
                 kotak.textContent = '';
             });
             tampilkanAlert(form, '', 'info');
+            const bantuanAkunNonaktif = form.querySelector('[data-account-inactive-help]');
+            if (bantuanAkunNonaktif) {
+                bantuanAkunNonaktif.hidden = true;
+            }
 
             if (!validasiSemua(form)) {
                 tampilkanAlert(form, 'Periksa kembali isian Anda.', 'error');
@@ -210,11 +241,32 @@
                 }
 
                 if (!hasil.ok) {
+                    const tautanResetKedaluwarsa = form.hasAttribute('data-auth-reset')
+                        && /tautan reset (?:sudah )?kedaluwarsa|tautan reset tidak valid/i.test(hasil.message || '');
+                    if (tautanResetKedaluwarsa) {
+                        const selector = form.dataset.errorTarget;
+                        const target = selector ? document.querySelector(selector) : null;
+                        const tampilanForm = form.closest('[data-auth-view]');
+                        if (target && tampilanForm) {
+                            tampilanForm.hidden = true;
+                            target.hidden = false;
+                            target.focus({ preventScroll: true });
+                            return;
+                        }
+                    }
+
+                    const akunNonaktif = form.hasAttribute('data-auth-login')
+                        && /akun anda tidak aktif/i.test(hasil.message || '');
                     const rincianGalat = hasil.errors && typeof hasil.errors === 'object'
                         ? Object.values(hasil.errors).filter((pesan) => typeof pesan === 'string' && pesan !== '')
                         : [];
-                    const pesanGalat = [hasil.message || 'Terjadi kesalahan.', ...rincianGalat].join(' ');
-                    tampilkanAlert(form, pesanGalat, 'error');
+                    const pesanGalat = form.classList.contains('auth__form')
+                        ? (hasil.message || 'Terjadi kesalahan.')
+                        : [hasil.message || 'Terjadi kesalahan.', ...rincianGalat].join(' ');
+                    tampilkanAlert(form, pesanGalat, akunNonaktif ? 'info' : 'error');
+                    if (bantuanAkunNonaktif) {
+                        bantuanAkunNonaktif.hidden = !akunNonaktif;
+                    }
 
                     if (hasil.errors) {
                         Object.keys(hasil.errors).forEach((nama) => {
@@ -232,6 +284,36 @@
 
                 if (hasil.data && hasil.data.redirect) {
                     window.location.href = hasil.data.redirect;
+                    return;
+                }
+
+                const selectorHasil = form.dataset.successTarget;
+                const targetHasil = selectorHasil ? document.querySelector(selectorHasil) : null;
+                const tampilanForm = form.closest('[data-auth-view]');
+                if (targetHasil && tampilanForm) {
+                    const pesanHasil = targetHasil.querySelector('[data-auth-success-message]');
+                    if (pesanHasil && hasil.message) {
+                        pesanHasil.textContent = hasil.message;
+                    }
+
+                    const namaHasil = targetHasil.querySelector('[data-auth-success-name]');
+                    const nama = hasil.data && typeof hasil.data.nama === 'string' ? hasil.data.nama : '';
+                    if (namaHasil && nama !== '') {
+                        namaHasil.textContent = nama;
+                    }
+
+                    const tautanReset = targetHasil.querySelector('[data-auth-reset-link]');
+                    const resetUrl = hasil.data && typeof hasil.data.reset_url === 'string' ? hasil.data.reset_url : '';
+                    const linkReset = tautanReset?.querySelector('a');
+                    if (tautanReset && linkReset && resetUrl !== '') {
+                        linkReset.href = resetUrl;
+                        tautanReset.hidden = false;
+                    }
+
+                    tampilanForm.hidden = true;
+                    targetHasil.hidden = false;
+                    targetHasil.focus({ preventScroll: true });
+
                     return;
                 }
 
@@ -256,6 +338,22 @@
                     tombolKirim.disabled = false;
                 }
             }
+        });
+    });
+
+    document.querySelectorAll('[data-auth-resend]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const selectorForm = button.getAttribute('data-auth-resend');
+            const form = selectorForm ? document.querySelector(selectorForm) : null;
+            const targetHasil = button.closest('[data-auth-success]');
+            const tampilanForm = form?.closest('[data-auth-view]');
+            if (!form || !targetHasil || !tampilanForm || form.dataset.sibuk === '1') {
+                return;
+            }
+
+            targetHasil.hidden = true;
+            tampilanForm.hidden = false;
+            form.requestSubmit();
         });
     });
 

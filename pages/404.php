@@ -16,7 +16,7 @@ halaman_mulai('Halaman tidak ditemukan', 'page-auth', ['/assets/css/pages/auth.c
             </p>
         </div>
     </div>
-    <div class="auth__media" role="img" aria-label="Lorong venue <?= e(nama_aplikasi()) ?>"></div>
+    <div class="auth__media" role="img" aria-label="Ruang acara <?= e(nama_aplikasi()) ?>"></div>
 </main>
 <?php
 halaman_selesai();

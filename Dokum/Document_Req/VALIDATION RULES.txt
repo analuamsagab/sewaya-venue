@@ -1,0 +1,163 @@
+# VALIDATION RULES
+**Sistem Informasi Reservasi dan Pemesanan Ruangan – Velora**
+
+## 1. Registrasi dan Login
+
+**VR-001 – Nama**
+Wajib diisi dan tidak boleh hanya berisi spasi.
+
+**VR-002 – Email**
+Wajib diisi dan harus menggunakan format email yang valid.
+
+**VR-003 – Email**
+Tidak boleh menggunakan email yang sudah terdaftar.
+
+**VR-004 – Password**
+Wajib diisi dan memenuhi ketentuan minimal keamanan password.
+
+**VR-005 – Konfirmasi Password**
+Harus sama dengan password yang dimasukkan.
+
+**VR-006 – Login**
+Email dan password harus sesuai dengan akun terdaftar.
+
+**VR-007 – Status Akun**
+Akun harus berstatus aktif untuk dapat login dan melakukan pemesanan.
+
+## 2. Data Ruangan
+
+**VR-008 – Nama Ruangan**
+Wajib diisi dan tidak boleh duplikat.
+
+**VR-009 – Kapasitas**
+Harus berupa bilangan bulat lebih dari 0.
+
+**VR-010 – Tarif**
+Harus berupa angka dan tidak boleh bernilai negatif.
+
+**VR-011 – Fasilitas**
+Fasilitas yang dipilih harus tersedia dalam sistem.
+
+**VR-012 – Status Ruangan**
+Hanya boleh menggunakan status Tersedia, Tidak Tersedia, atau Maintenance.
+
+**VR-013 – Jam Operasional**
+Jam selesai harus lebih besar daripada jam mulai.
+
+## 3. Pemesanan Ruangan
+
+**VR-014 – Tanggal Pemesanan**
+Minimal H-1 dan maksimal 30 hari dari tanggal pemesanan.
+
+**VR-015 – Durasi**
+Wajib dipilih sesuai jenis durasi yang tersedia.
+
+**VR-016 – Durasi Per Jam**
+Minimal 1 jam dan maksimal 8 jam.
+
+**VR-017 – Durasi Per Sesi**
+Harus mengikuti sesi yang tersedia, yaitu Half-Day atau Full-Day.
+
+**VR-018 – Durasi Per Hari**
+Minimal 2 hari dan maksimal 7 hari.
+
+**VR-019 – Jam Pemesanan**
+Harus berada dalam jam operasional ruangan.
+
+**VR-020 – Jumlah Peserta**
+Harus lebih dari 0 dan tidak boleh melebihi kapasitas ruangan.
+
+**VR-021 – Ketersediaan Ruangan**
+Ruangan tidak boleh memiliki jadwal pemesanan lain yang bertabrakan.
+
+**VR-022 – Status Ruangan**
+Ruangan tidak dapat dipesan jika berstatus Tidak Tersedia atau Maintenance.
+
+**VR-023 – Add-on**
+Jumlah add-on tidak boleh melebihi stok yang tersedia.
+
+**VR-024 – Data Pemesanan**
+Seluruh field wajib harus diisi sebelum pemesanan dikirim.
+
+## 4. Pembayaran dan QR Code
+
+**VR-025 – Pembayaran**
+Hanya pemesanan berstatus Disetujui yang dapat melakukan pembayaran.
+
+**VR-026 – Batas Pembayaran**
+Pembayaran harus dilakukan sebelum batas waktu yang ditentukan sistem.
+
+**VR-027 – Status Pembayaran**
+Status hanya boleh Belum Dibayar, Menunggu Pembayaran, atau Lunas.
+
+**VR-028 – QR Pembayaran**
+QRIS simulasi hanya dapat diproses untuk pemesanan yang memenuhi ketentuan pembayaran.
+
+**VR-029 – QR Reservasi**
+QR Code reservasi hanya dapat dibuat setelah status pembayaran menjadi Lunas.
+
+**VR-030 – Validasi QR Reservasi**
+QR Code harus terdaftar dan sesuai dengan data pemesanan dalam sistem.
+
+**VR-031 – Status Pemesanan**
+QR Code hanya dapat divalidasi untuk pemesanan yang memenuhi syarat kedatangan.
+
+**VR-032 – Penggunaan QR**
+QR Code yang sudah berhasil diverifikasi tidak dapat digunakan kembali untuk verifikasi kedatangan yang sama.
+
+## 5. Pengelolaan Pemesanan oleh Admin
+
+**VR-033 – Persetujuan Pemesanan**
+Admin hanya dapat menyetujui pemesanan yang masih berstatus Menunggu.
+
+**VR-034 – Penolakan Pemesanan**
+Alasan penolakan wajib diisi.
+
+**VR-035 – Pembatalan**
+Pemesanan hanya dapat dibatalkan sesuai ketentuan pembatalan yang berlaku.
+
+**VR-036 – Penjadwalan Ulang**
+Jadwal pengganti harus tersedia dan tidak bertabrakan dengan pemesanan lain.
+
+**VR-037 – Persetujuan User**
+Penjadwalan ulang harus memperoleh persetujuan user.
+
+**VR-038 – Penyelesaian Pemesanan**
+Pemesanan hanya dapat diselesaikan jika status pembayaran Lunas.
+
+**VR-039 – Waktu Checkout**
+Waktu checkout aktual harus tercatat dan tidak boleh lebih awal dari waktu check-in aktual.
+
+## 6. Laporan, Denda, dan Rating
+
+**VR-040 – Laporan User**
+Jenis laporan dan deskripsi wajib diisi.
+
+**VR-041 – Bukti Laporan**
+File bukti harus menggunakan format yang didukung sistem dan tidak melebihi batas ukuran file.
+
+**VR-042 – Denda**
+Nominal denda harus berupa angka dan tidak boleh negatif.
+
+**VR-043 – Rating**
+Nilai rating harus berada dalam rentang 1–5.
+
+**VR-044 – Ulasan**
+Ulasan tidak boleh hanya berisi spasi.
+
+**VR-045 – Pengiriman Rating**
+User hanya dapat memberikan rating pada pemesanan yang sudah selesai.
+
+## 7. Pengelolaan Akun dan Sistem
+
+**VR-046 – Role Akun**
+Role harus sesuai dengan jenis pengguna yang tersedia dalam sistem.
+
+**VR-047 – Penghapusan Akun**
+Akun tidak dapat dihapus jika masih memiliki transaksi yang perlu diselesaikan.
+
+**VR-048 – Konfigurasi Sistem**
+Nilai konfigurasi harus sesuai tipe data dan rentang yang ditentukan.
+
+**VR-049 – Backup**
+Backup hanya dapat dinyatakan berhasil jika proses penyimpanan selesai tanpa kesalahan.

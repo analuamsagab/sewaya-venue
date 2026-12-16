@@ -1,0 +1,305 @@
+# Fitur-fitur untuk UI/UX (Revisi 4)
+
+## A. USER
+
+### 1. Landing Page / Halaman Utama
+- Logo dan nama aplikasi.
+- Navbar (Home, Daftar Ruangan, Tentang Kami, Login, Register).
+- Hero section berisi informasi dan deskripsi singkat layanan reservasi.
+- Tombol pesan ruangan.
+- Daftar ruangan unggulan.
+- Informasi fasilitas dan layanan yang tersedia.
+- Informasi cara melakukan reservasi (termasuk alur persetujuan admin dan pembayaran QRIS).
+- Informasi ketentuan pembayaran: pembayaran yang sudah Lunas tidak dapat dikembalikan.
+- Testimoni atau ulasan pengguna.
+- Footer berisi informasi kontak dan perusahaan.
+
+### 2. Registrasi dan Login
+- Form registrasi akun.
+- Input nama lengkap, email, nomor telepon, dan password.
+- Form login menggunakan email dan password.
+- Validasi input.
+- Notifikasi apabila registrasi atau login gagal.
+- Pesan khusus apabila akun dinonaktifkan sehingga tidak dapat login.
+- Fitur lupa password.
+- Pengalihan halaman berdasarkan role pengguna.
+
+### 3. User Dashboard / Home
+- Sapaan dan informasi akun pengguna.
+- Ringkasan jumlah pemesanan.
+- Ringkasan status pemesanan (Menunggu, Disetujui, Ditolak, Dibatalkan, Selesai).
+- Daftar pemesanan terbaru.
+- Informasi pemesanan yang menunggu pembayaran beserta hitung mundur batas waktu pembayaran.
+- Informasi jadwal pemesanan terdekat.
+- Informasi denda atau biaya ganti rugi yang belum dibayar.
+- Rekomendasi ruangan.
+- Tombol buat pemesanan.
+- Notifikasi terkait perubahan status pemesanan, status pembayaran, jadwal pemesanan, dan status laporan.
+
+### 4. Daftar dan Detail Ruangan
+- Daftar seluruh ruangan.
+- Foto dan deskripsi ruangan.
+- Kapasitas ruangan.
+- Fasilitas yang tersedia.
+- Tata letak ruangan.
+- Tarif sewa (per jam, per sesi, dan per hari).
+- Jam operasional.
+- Ketentuan vendor luar (diizinkan atau tidak) dan besaran corkage fee.
+- Status ketersediaan (Tersedia, Tidak Tersedia, Maintenance).
+- Rata-rata rating dan ulasan ruangan.
+- Pencarian dan filter ruangan.
+- Halaman detail ruangan.
+- Tombol pesan ruangan (tidak aktif untuk ruangan yang tidak berstatus Tersedia).
+
+### 5. Pemesanan Ruangan
+- Pemilihan ruangan.
+- Pemilihan jenis durasi (Per Jam, Per Sesi/Harian, Multi-Hari).
+- Pemilihan tanggal dan waktu penggunaan sesuai jenis durasi:
+  - Per Jam: tanggal, jam mulai, dan jam selesai.
+  - Per Sesi/Harian: Half-Day pagi, Half-Day siang, atau Full-Day.
+  - Multi-Hari: tanggal mulai dan tanggal selesai.
+- Batas tanggal pemesanan (paling lambat H-1 dan paling jauh 30 hari ke depan).
+- Input jumlah peserta (validasi terhadap kapasitas ruangan).
+- Input keperluan dan kebutuhan tambahan.
+- Pengecekan ketersediaan ruangan.
+- Pemilihan fasilitas tambahan (Add-ons) sesuai stok pada periode pemesanan.
+- Pilihan konsumsi (opsional): paket konsumsi pengelola, vendor sendiri, atau tanpa konsumsi.
+- Validasi jumlah porsi konsumsi tidak melebihi jumlah peserta.
+- Opsi vendor sendiri hanya aktif apabila ruangan mengizinkan, disertai informasi corkage fee.
+- Perhitungan biaya dan diskon otomatis (hanya diskon terbesar yang berlaku).
+- Rincian pemesanan (sewa ruangan, diskon, add-ons, konsumsi, corkage fee, total tagihan).
+- Informasi bahwa harga dikunci pada saat pemesanan dibuat dan tidak berubah meskipun tarif diubah pengelola.
+- Konfirmasi pemesanan.
+- Pemberitahuan bahwa pembayaran yang sudah Lunas tidak dapat dikembalikan dan pemesanan yang sudah Lunas tidak dapat dibatalkan.
+- Informasi bahwa pemesanan menunggu persetujuan admin sebelum dapat dibayar.
+
+### 6. Riwayat dan Status Pemesanan
+- Daftar seluruh riwayat pemesanan.
+- Informasi nomor pemesanan.
+- Nama ruangan.
+- Tanggal dan waktu penggunaan.
+- Total biaya.
+- Status pemesanan.
+- Status pembayaran.
+- Penanda pemesanan yang menunggu pembayaran beserta sisa waktu, dengan tautan ke halaman detail.
+- Filter berdasarkan status dan tanggal.
+- Halaman detail pemesanan (rincian biaya, status pembayaran, dan perjalanan pemesanan).
+- Tombol Bayar Sekarang pada halaman detail untuk pemesanan yang sudah disetujui dan belum Lunas.
+- Fitur pembatalan pemesanan sesuai ketentuan:
+  - Menunggu: dapat dibatalkan kapan saja.
+  - Disetujui dan belum Lunas: dapat dibatalkan paling lambat H-1.
+  - Lunas: tidak tersedia, disertai keterangan bahwa pembayaran tidak dapat dikembalikan.
+- Informasi alasan penolakan apabila ditolak Admin.
+- Informasi alasan pembatalan, termasuk batas waktu pembayaran terlewati, akun dinonaktifkan, dan tidak diproses sebelum waktu penggunaan.
+- Informasi perubahan jadwal beserta alasannya apabila jadwal dipindahkan oleh Admin.
+- Persetujuan atau penolakan usulan jadwal pengganti dari Admin untuk pemesanan Lunas.
+- Informasi keterlambatan penggunaan (apabila ada).
+
+### 7. Pembayaran (QRIS Simulasi)
+- Halaman pembayaran, hanya untuk pemesanan berstatus Disetujui yang belum Lunas.
+- Pemberitahuan yang jelas bahwa pembayaran yang sudah Lunas tidak dapat dikembalikan dan pemesanan tidak dapat dibatalkan.
+- Ringkasan pemesanan (nomor pemesanan, ruangan, tanggal dan waktu).
+- Rincian biaya (sewa ruangan, diskon, add-ons, konsumsi, corkage fee, total tagihan).
+- Batas waktu pembayaran dengan hitung mundur (24 jam sejak disetujui, atau sampai waktu mulai penggunaan jika lebih awal).
+- Pembayaran menggunakan kode QRIS beserta nama merchant dan nominal tagihan.
+- Pesan "Pembayaran Berhasil" ketika kode QRIS dipindai (simulasi, tanpa payment gateway).
+- Status pembayaran (Belum Dibayar, Menunggu Pembayaran, Lunas).
+- Status otomatis menjadi Lunas setelah pembayaran berhasil.
+- Informasi pembatalan otomatis apabila batas waktu pembayaran terlewati, dan halaman pembayaran tidak dapat diakses lagi.
+- Riwayat dan ringkasan pembayaran.
+- Notifikasi terkait perubahan status pembayaran.
+
+### 8. Laporan dan Denda Pengguna
+- Form pembuatan laporan.
+- Pilihan kategori laporan (Kerusakan, Kebersihan, Ketidaksesuaian Informasi, Pelayanan).
+- Input deskripsi laporan.
+- Input tanggal kejadian.
+- Upload foto atau bukti dokumentasi (wajib untuk kategori Kerusakan, opsional untuk kategori lain).
+- Pilihan pemesanan terkait (wajib untuk kategori Kerusakan, opsional untuk kategori lain).
+- Daftar laporan yang pernah dibuat.
+- Status penanganan laporan (Menunggu, Diproses, Selesai).
+- Detail tindak lanjut laporan.
+- Daftar denda atau biaya ganti rugi yang ditetapkan Admin (nominal, alasan, laporan terkait, dan status Belum Dibayar atau Lunas).
+- Keterangan bahwa denda yang sudah Lunas tidak dapat dikembalikan.
+
+### 9. Rating dan Ulasan
+- Daftar pemesanan yang sudah selesai.
+- Fitur pemberian rating bintang (1 sampai 5), satu penilaian untuk setiap pemesanan.
+- Form ulasan atau komentar.
+- Informasi ruangan yang dinilai.
+- Riwayat rating dan ulasan yang diberikan.
+- Tampilan rata-rata rating ruangan (satu angka desimal).
+
+### 10. Profil Pengguna
+- Informasi nama lengkap.
+- Email.
+- Nomor telepon.
+- Foto profil (opsional).
+- Fitur ubah informasi akun.
+- Fitur ubah password.
+- Tombol logout.
+
+---
+
+## B. ADMIN
+
+### 1. Admin Dashboard
+- Ringkasan jumlah pemesanan.
+- Jumlah pemesanan menunggu persetujuan.
+- Jumlah pemesanan disetujui, ditolak, dibatalkan, dan selesai.
+- Jumlah pemesanan menunggu pembayaran dan pembayaran Lunas.
+- Jumlah ruangan yang tersedia.
+- Ringkasan laporan pengguna.
+- Daftar pemesanan terbaru.
+- Jadwal penggunaan ruangan.
+- Pemesanan yang hari ini perlu dilaksanakan atau ditandai Selesai.
+- Ringkasan rating dan ulasan.
+
+### 2. Pengelolaan Data Ruangan
+- Menampilkan daftar ruangan.
+- Menambahkan ruangan.
+- Mengubah informasi ruangan.
+- Menonaktifkan ruangan (tidak ada hapus permanen).
+- Mengatur nama dan deskripsi ruangan.
+- Mengatur kapasitas.
+- Mengatur fasilitas dan tata letak.
+- Mengatur tarif sewa (per jam, per sesi, dan per hari).
+- Mengatur jam operasional.
+- Mengatur ketentuan vendor luar dan corkage fee.
+- Mengatur status ketersediaan (Tersedia, Tidak Tersedia, Maintenance).
+- Peringatan apabila status ruangan diubah sementara ada pemesanan Disetujui pada ruangan tersebut, dengan tautan ke penjadwalan ulang.
+- Upload foto ruangan.
+- Informasi bahwa perubahan tarif tidak mempengaruhi pemesanan yang sudah dibuat.
+
+### 3. Pengelolaan Fasilitas dan Add-ons
+- Menampilkan daftar fasilitas tambahan.
+- Menambahkan fasilitas.
+- Mengubah data fasilitas.
+- Menonaktifkan fasilitas (tidak ada hapus permanen).
+- Mengatur harga satuan fasilitas.
+- Mengatur stok dan ketersediaan fasilitas.
+
+### 4. Pengelolaan Paket Konsumsi dan Vendor
+- Menampilkan daftar paket konsumsi.
+- Menambahkan paket konsumsi.
+- Mengubah informasi paket.
+- Menonaktifkan paket konsumsi (tidak ada hapus permanen).
+- Mengatur menu dan harga per porsi.
+- Mengatur ketentuan penggunaan vendor luar.
+- Mengatur corkage fee.
+
+### 5. Persetujuan dan Pembatalan Pemesanan
+- Menampilkan daftar permintaan pemesanan.
+- Melihat detail pemesanan beserta rincian harga yang dikunci.
+- Memeriksa ketersediaan ruangan.
+- Memeriksa jadwal dan durasi, termasuk tabrakan jadwal pada pemesanan multi-hari.
+- Memeriksa stok add-ons, fasilitas, dan konsumsi yang dipilih.
+- Menyetujui pemesanan (sistem memeriksa ulang status ruangan, jadwal, dan stok; persetujuan diblokir apabila bertabrakan atau stok kurang).
+- Menolak pemesanan.
+- Mengisi alasan penolakan.
+- Memperbarui status pemesanan.
+- Informasi pemesanan Menunggu yang otomatis ditolak sistem karena jadwal bertabrakan setelah satu pemesanan disetujui.
+- Membatalkan pemesanan berstatus Menunggu atau Disetujui yang belum Lunas dengan alasan tertulis.
+- Pembatalan tidak tersedia untuk pemesanan yang sudah Lunas.
+- Riwayat persetujuan pemesanan.
+- Tagihan pembayaran dibuat otomatis setelah pemesanan disetujui.
+
+### 6. Pelaksanaan Pemesanan dan Penjadwalan Ulang
+- Daftar pemesanan Lunas yang jadwalnya hari ini atau sudah lewat.
+- Menandai pemesanan sebagai Selesai (hanya untuk pembayaran Lunas).
+- Mencatat jam keluar aktual.
+- Penanda terlambat apabila jam keluar melebihi jam selesai ditambah toleransi.
+- Membuat laporan keterlambatan dari pemesanan yang terlambat.
+- Menjadwal ulang pemesanan apabila ruangan tidak dapat digunakan, termasuk pemesanan Lunas, dengan memilih jadwal pengganti yang tidak bertabrakan dan alasan penjadwalan ulang.
+- Status persetujuan pengguna atas usulan jadwal pengganti.
+- Penjadwalan ulang tidak mengubah status Lunas maupun total tagihan.
+
+### 7. Pengelolaan Pembayaran
+- Menampilkan daftar pembayaran.
+- Filter berdasarkan status pembayaran.
+- Melihat detail pembayaran.
+- Melihat riwayat pembayaran.
+- Tanpa fitur verifikasi bukti pembayaran dan tanpa fitur pengembalian dana (refund).
+- Mencatat pembayaran denda atau biaya ganti rugi (status Belum Dibayar atau Lunas).
+- Mengelola informasi QRIS (nama merchant dan gambar kode QRIS).
+
+### 8. Pengelolaan Laporan dan Penanganan
+- Menampilkan daftar laporan pengguna.
+- Melihat detail laporan.
+- Memeriksa bukti dokumentasi.
+- Mengubah status laporan (Menunggu, Diproses, Selesai; hanya bergerak maju).
+- Memberikan tindak lanjut laporan (wajib terisi saat status Selesai).
+- Membuat laporan kerusakan, kehilangan, keterlambatan, atau pelanggaran oleh pengguna, dengan kaitan ke satu data pemesanan.
+- Menetapkan denda atau biaya ganti rugi (nominal dan alasan tertulis, hanya apabila pelanggaran terbukti).
+- Perhitungan otomatis denda keterlambatan.
+- Mencatat hasil penanganan laporan.
+
+### 9. Rating dan Evaluasi
+- Menampilkan daftar rating dan ulasan.
+- Melihat rata-rata rating setiap ruangan.
+- Melihat ulasan pengguna.
+- Melihat riwayat penilaian.
+- Ringkasan evaluasi pelayanan dan kondisi ruangan.
+
+### 10. Activity Log Admin
+- Menampilkan riwayat aktivitas Admin.
+- Informasi aktivitas yang dilakukan.
+- Nama Admin.
+- Waktu aktivitas.
+- Jenis perubahan data.
+- Pencatatan pembayaran.
+- Riwayat perubahan status pemesanan dan pembayaran (waktu, pelaku, status lama, status baru, alasan), termasuk aksi otomatis oleh "Sistem".
+
+### 11. Profil Admin
+- Informasi akun Admin.
+- Ubah informasi akun.
+- Ubah password.
+- Logout.
+
+---
+
+## C. IT / SUPERADMIN
+
+### 1. Superadmin Dashboard
+- Ringkasan jumlah akun pengguna.
+- Jumlah akun Admin.
+- Jumlah akun aktif dan nonaktif.
+- Ringkasan aktivitas sistem.
+- Informasi kondisi dan pemeliharaan sistem.
+
+### 2. Pengelolaan Akun
+- Menampilkan daftar akun User dan Admin.
+- Menambahkan akun.
+- Mengubah informasi akun.
+- Menonaktifkan akun.
+- Peringatan saat menonaktifkan akun: pemesanan Menunggu dan Disetujui yang belum Lunas akan dibatalkan, sedangkan pemesanan Lunas tetap berlaku.
+- Mengatur role dan hak akses.
+- Mengaktifkan kembali akun.
+
+### 3. Konfigurasi Sistem
+- Pengaturan konfigurasi aplikasi.
+- Pengelolaan data master.
+- Pengaturan jam operasional.
+- Pengaturan batas durasi dan batas waktu pemesanan.
+- Pengaturan ketentuan diskon.
+- Pengaturan toleransi keterlambatan dan tarif denda keterlambatan.
+- Pengaturan batas waktu pembayaran.
+
+### 4. Backup dan Recovery
+- Fitur pencadangan database (Backup).
+- Informasi riwayat backup.
+- Fitur pemulihan database (Recovery).
+- Informasi hasil proses backup dan recovery.
+
+### 5. Activity Log Sistem
+- Menampilkan riwayat aktivitas Admin, Superadmin, dan Sistem (aksi otomatis).
+- Nama akun yang melakukan aktivitas.
+- Jenis aktivitas.
+- Waktu aktivitas.
+- Detail perubahan data.
+
+### 6. Profil Superadmin
+- Informasi akun Superadmin.
+- Ubah informasi akun.
+- Ubah password.
+- Logout.

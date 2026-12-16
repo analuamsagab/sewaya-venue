@@ -1,0 +1,133 @@
+Business Rules (Revisi 4)
+
+A. Data Ruangan & Pengguna
+
+1. Setiap ruangan memiliki ID ruangan, nama ruangan, deskripsi, kapasitas, fasilitas, tata letak, foto, tarif (per jam, per sesi, dan per hari), jam operasional, ketentuan vendor luar (diizinkan atau tidak beserta besaran corkage fee), dan status ketersediaan (Tersedia, Tidak Tersedia, Maintenance).
+
+2. Setiap pengguna harus terdaftar dan login dengan akun berstatus aktif sebelum dapat melakukan pemesanan ruangan.
+
+B. Pemesanan
+
+3. Setiap pemesanan harus mencantumkan ruangan, tanggal penggunaan, jenis durasi sewa, waktu penggunaan, jumlah peserta, keperluan, dan informasi kebutuhan tambahan jika diperlukan. Jumlah peserta tidak boleh melebihi kapasitas ruangan.
+
+4. Sistem menyediakan tiga jenis durasi pemesanan, yaitu:
+- Per Jam (Hourly): Pengguna menentukan tanggal, jam mulai, dan jam selesai di dalam jam operasional [08.00-17.00], dengan durasi minimal [1 jam] dan maksimal [8 jam].
+- Per Sesi/Harian (Half-Day/Full-Day): Pengguna memilih paket waktu yang telah ditentukan sistem, yaitu [Half-Day pagi 08.00-12.00, Half-Day siang 13.00-17.00, dan Full-Day 08.00-17.00].
+- Multi-Hari (Multi-Day): Pengguna menentukan tanggal mulai dan tanggal selesai penggunaan ruangan, dengan durasi minimal [2 hari] dan maksimal [7 hari]. Jumlah hari dihitung inklusif (tanggal mulai dan tanggal selesai sama-sama dihitung). Waktu penggunaan pada setiap harinya mengikuti seluruh jam operasional.
+
+5. Pemesanan harus dibuat paling lambat [H-1] sebelum tanggal penggunaan dan paling jauh [30 hari] ke depan.
+
+6. Sistem menghitung total tagihan dengan rumus: total tagihan = (tarif x durasi) - diskon + add-ons + konsumsi + corkage fee. Penentuan tarif dan durasi:
+- Per Jam: tarif per jam x jumlah jam.
+- Half-Day: tarif per sesi x 1 sesi.
+- Full-Day: tarif per hari x 1 hari.
+- Multi-Hari: tarif per hari x jumlah hari.
+Diskon hanya dihitung dari biaya sewa ruangan, sedangkan denda ditagihkan terpisah. Hasil perhitungan dibulatkan ke rupiah terdekat.
+
+7. Sistem memberikan diskon otomatis berdasarkan durasi pemesanan dengan ketentuan [per jam 4 jam atau lebih: 5%; Full-Day: 10%; multi-hari 3 hari atau lebih: 10%; multi-hari 7 hari: 15%]. Pemesanan di luar ketentuan tersebut (per jam kurang dari 4 jam, Half-Day, dan multi-hari 2 hari) tidak mendapat diskon. Diskon tidak bertumpuk, yang berlaku adalah diskon terbesar.
+
+8. Setiap ruangan memiliki daftar fasilitas dan layanan tambahan (add-ons) dengan harga satuan dan stok. Pengguna dapat memilih add-ons sebanyak stok yang tersedia pada periode pemesanan. Stok dihitung dengan memperhitungkan pemesanan berstatus Disetujui yang periodenya tumpang tindih. Harga add-ons dihitung sebagai harga satuan x jumlah unit per pemesanan [usulan].
+
+9. Konsumsi bersifat opsional. Pengguna dapat memilih salah satu: (a) paket konsumsi dari pengelola (seperti coffee break dan lunch box), (b) menggunakan vendor/katering sendiri, atau (c) tanpa konsumsi. Vendor sendiri hanya dapat dipilih apabila ruangan mengizinkannya. Jumlah porsi konsumsi tidak melebihi jumlah peserta. Biaya paket konsumsi dihitung sebagai harga per porsi x jumlah porsi [usulan]. Pilihan tanpa konsumsi tidak menambah biaya.
+
+10. Apabila pengguna memilih vendor sendiri, sistem menambahkan corkage fee sesuai ketentuan ruangan tersebut ke dalam total tagihan pemesanan.
+
+C. Persetujuan & Ketersediaan
+
+11. Setiap pemesanan baru berstatus Menunggu dan baru dapat dilanjutkan setelah disetujui oleh admin. Penolakan pemesanan wajib disertai alasan. Pemesanan yang disetujui dilanjutkan ke tahap pembayaran (aturan 36 sampai 44), dan dinyatakan pasti setelah status pembayarannya Lunas.
+
+12. Ruangan hanya dapat dipesan apabila berstatus Tersedia, waktu yang dipilih berada dalam jam operasional, dan tidak bertabrakan dengan pemesanan berstatus Disetujui. Pemesanan berstatus Menunggu tidak mengunci jadwal maupun stok add-ons.
+
+13. Setiap pemesanan memiliki waktu mulai dan waktu selesai berupa gabungan tanggal dan jam. Pada pemesanan multi-hari, waktu mulai adalah tanggal mulai pada jam buka operasional dan waktu selesai adalah tanggal selesai pada jam tutup operasional. Dua pemesanan dinyatakan bertabrakan apabila ruangannya sama, waktu mulai pemesanan pertama lebih awal dari waktu selesai pemesanan kedua, dan waktu selesai pemesanan pertama lebih lambat dari waktu mulai pemesanan kedua. Waktu selesai yang sama dengan waktu mulai pemesanan berikutnya tidak dianggap bertabrakan.
+
+14. Admin memiliki hak untuk menyetujui atau menolak permintaan pemesanan berdasarkan ketersediaan ruangan dan ketentuan pengelola. Sistem memeriksa ulang status ruangan, jadwal, dan stok add-ons saat admin menyetujui, dan admin tidak dapat menyetujui pemesanan yang bertabrakan, yang ruangannya tidak berstatus Tersedia, atau yang stok add-ons-nya tidak mencukupi. Setelah satu pemesanan disetujui, pemesanan berstatus Menunggu yang bertabrakan otomatis ditolak oleh sistem dengan alasan jadwal bertabrakan.
+
+15. Status pemesanan terdiri dari Menunggu, Disetujui, Ditolak, Dibatalkan, dan Selesai, dengan alur sebagai berikut:
+- Menunggu dapat berubah menjadi Disetujui, Ditolak, atau Dibatalkan.
+- Disetujui dapat berubah menjadi Dibatalkan (hanya apabila belum Lunas, termasuk pembatalan otomatis karena batas waktu pembayaran terlewati) atau Selesai (hanya apabila pembayaran Lunas).
+- Disetujui yang sudah Lunas tidak dapat menjadi Dibatalkan, hanya dapat menjadi Selesai.
+- Ditolak, Dibatalkan, dan Selesai tidak dapat berubah lagi.
+
+16. Setiap perubahan status pemesanan dan status pembayaran harus tercatat dalam sistem beserta waktu, pelaku, status lama, status baru, dan alasan (jika ada). Perubahan yang dilakukan otomatis oleh sistem (penolakan karena jadwal bertabrakan, pembatalan karena batas waktu pembayaran terlewati, dan pembatalan karena pemesanan tidak diproses) dicatat dengan pelaku "Sistem".
+
+17. Pengguna dapat membatalkan pemesanan berstatus Menunggu kapan saja, dan pemesanan berstatus Disetujui yang belum Lunas paling lambat [H-1] sebelum tanggal penggunaan. Admin dapat membatalkan pemesanan berstatus Menunggu atau Disetujui yang belum Lunas dengan alasan tertulis. Pemesanan yang sudah Lunas tidak dapat dibatalkan oleh pengguna maupun admin, dan pembayarannya tidak dikembalikan sesuai aturan 42. Perubahan jadwal untuk pemesanan Lunas hanya dapat dilakukan sesuai aturan 46.
+
+18. Admin menandai pemesanan sebagai Selesai setelah ruangan digunakan, hanya apabila pembayaran sudah Lunas, dan mencatat jam keluar aktual. Apabila jam keluar aktual melebihi jam selesai ditambah toleransi [15 menit], pemesanan ditandai terlambat dan admin dapat membuat laporan keterlambatan.
+
+19. Sistem tidak terhubung dengan payment gateway dan tidak memproses transaksi uang yang sebenarnya. Pembayaran menggunakan QRIS simulasi di dalam sistem: ketika kode QRIS dipindai, sistem menampilkan pesan Pembayaran Berhasil dan mencatat pembayaran sebagai Lunas sesuai aturan 36 sampai 44.
+
+20. Admin dapat menambah, mengubah, dan menonaktifkan data ruangan, add-ons, dan paket konsumsi. Data yang sudah memiliki riwayat pemesanan tidak dihapus permanen, melainkan dinonaktifkan. Sistem tidak menyediakan fitur hapus permanen pada antarmuka admin.
+
+D. Laporan & Penanganan
+
+21. Pengguna dapat membuat laporan terkait kerusakan fasilitas, ketidaksesuaian informasi ruangan, kebersihan, maupun pelayanan pengelola.
+
+22. Admin dapat membuat laporan apabila ditemukan kerusakan, kehilangan properti, keterlambatan penggunaan, atau pelanggaran aturan oleh pengguna.
+
+23. Setiap laporan harus mencantumkan kategori, deskripsi kejadian, dan tanggal kejadian. Bukti dokumentasi bersifat opsional, tetapi wajib untuk kategori kerusakan. Tanggal pembuatan laporan dicatat otomatis oleh sistem. Laporan kerusakan, kehilangan, dan keterlambatan wajib dikaitkan dengan satu data pemesanan, sedangkan laporan kebersihan, ketidaksesuaian informasi, dan pelayanan boleh tanpa kaitan.
+
+24. Admin bertanggung jawab memeriksa dan menindaklanjuti laporan yang masuk.
+
+25. Admin dapat menetapkan denda atau biaya ganti rugi kepada pengguna hanya apabila pelanggaran terbukti, dengan nominal dan alasan tertulis, dan denda tersebut tercatat serta dapat dilihat oleh pengguna yang bersangkutan. Denda keterlambatan dihitung dengan [tarif per jam x jumlah jam terlambat, dibulatkan ke atas]. Pembayaran denda mengikuti aturan 44. Denda atau biaya ganti rugi yang sudah Lunas tidak dapat dikembalikan.
+
+26. Status penanganan laporan terdiri dari Menunggu, Diproses, dan Selesai, dan hanya bergerak maju. Laporan berstatus Selesai wajib berisi hasil tindak lanjut.
+
+E. Rating & Evaluasi
+
+27. Pengguna dapat memberikan rating (bintang 1 sampai 5) dan ulasan terhadap ruangan serta pelayanan hanya apabila pemesanan berstatus Selesai. Setiap pemesanan hanya dapat diberikan satu penilaian oleh pengguna yang melakukan pemesanan tersebut.
+
+28. Sistem menghitung dan menampilkan nilai rata-rata rating setiap ruangan berdasarkan penilaian yang diberikan pengguna, dibulatkan satu angka desimal.
+
+29. Admin dapat melihat laporan dan penilaian pengguna sebagai bahan evaluasi serta peningkatan kualitas layanan perusahaan.
+
+F. Pengelolaan Sistem (Superadmin/IT)
+
+30. Sistem memiliki role Superadmin/IT yang bertanggung jawab atas pengelolaan teknis dan pemeliharaan sistem. Superadmin dapat menambah, mengubah, menonaktifkan, dan mengaktifkan kembali akun pengguna dan admin, serta mengatur hak akses akun.
+
+31. Akun yang dinonaktifkan tidak dapat login. Pemesanan berstatus Menunggu atau Disetujui yang belum Lunas milik akun nonaktif [dibatalkan oleh admin] dengan alasan akun dinonaktifkan. Pemesanan yang sudah Lunas tetap berlaku dan dapat dilaksanakan atau dijadwal ulang oleh admin sesuai aturan 46, serta tetap dapat ditandai Selesai oleh admin.
+
+32. Superadmin mengelola konfigurasi sistem dan data master, seperti jam operasional, toleransi keterlambatan, ketentuan diskon, batas waktu pemesanan, dan batas waktu pembayaran.
+
+33. Superadmin bertanggung jawab atas pemeliharaan sistem, termasuk pencadangan data (backup) dan pemulihan data (recovery).
+
+34. Setiap aktivitas penting yang dilakukan admin, Superadmin, dan sistem (aksi otomatis), termasuk pencatatan pembayaran, dicatat dalam riwayat aktivitas sistem (activity log) berisi nama akun atau "Sistem", jenis aktivitas, waktu, dan detail perubahan.
+
+35. Pengguna menerima notifikasi di dalam aplikasi apabila status pemesanan, status pembayaran, jadwal pemesanan, atau status laporan mereka berubah.
+
+G. Pembayaran
+
+36. Setelah pemesanan berstatus Disetujui, sistem otomatis membuat tagihan dengan status pembayaran Belum Dibayar, dan pengguna dapat melanjutkan ke halaman pembayaran melalui tombol Bayar Sekarang pada halaman detail pemesanan. Pembayaran hanya dapat dilakukan untuk pemesanan berstatus Disetujui; pemesanan berstatus Menunggu, Ditolak, atau Dibatalkan tidak dapat dibayar.
+
+37. Status pembayaran terdiri dari Belum Dibayar, Menunggu Pembayaran, dan Lunas, dengan alur sebagai berikut:
+- Belum Dibayar dapat berubah menjadi Menunggu Pembayaran (pengguna menekan Bayar Sekarang dan kode QRIS ditampilkan).
+- Menunggu Pembayaran dapat berubah menjadi Lunas (kode QRIS dipindai dan pembayaran berhasil).
+- Lunas tidak dapat berubah lagi.
+- Tidak ada status pembayaran untuk batas waktu yang terlewati. Hal itu dicatat pada status pemesanan sesuai aturan 39. Pembayaran yang sudah Lunas tidak dikembalikan sesuai aturan 42.
+
+38. Pembayaran dilakukan sebesar total tagihan sesuai aturan 6 dan aturan 45 [pembayaran penuh] menggunakan QRIS. Halaman pembayaran menampilkan nomor pemesanan, rincian biaya, total tagihan, kode QRIS, dan sisa waktu pembayaran. Halaman pembayaran wajib menampilkan pemberitahuan bahwa pembayaran yang sudah Lunas tidak dapat dikembalikan dan pemesanan yang sudah Lunas tidak dapat dibatalkan. Pemberitahuan yang sama juga ditampilkan pada halaman konfirmasi pemesanan. Pengguna tidak mengunggah bukti pembayaran.
+
+39. Batas waktu pembayaran adalah [24 jam] sejak pemesanan disetujui, atau sampai waktu mulai penggunaan ruangan apabila waktu mulai tersebut lebih awal dari 24 jam setelah persetujuan (dipakai yang lebih awal). Selama batas waktu tersebut jadwal tetap terkunci untuk pemesan dan kode QRIS tetap berlaku. Apabila batas waktu terlewati dan pembayaran belum Lunas, pemesanan otomatis berstatus Dibatalkan dengan alasan batas waktu pembayaran terlewati, kode QRIS tidak berlaku lagi, status pembayaran tetap pada status terakhirnya (Belum Dibayar atau Menunggu Pembayaran) dan tidak dapat dibayar, serta jadwal dapat dipesan kembali oleh pengguna lain.
+
+40. Ketika kode QRIS dipindai, sistem menampilkan pesan Pembayaran Berhasil, status pembayaran otomatis menjadi Lunas, dan pemesanan dinyatakan pasti. Karena tanpa payment gateway, pemindaian bersifat simulasi dan tidak melibatkan transaksi uang. Admin tidak memverifikasi bukti pembayaran, tetapi dapat melihat status dan riwayat pembayaran.
+
+41. Ruangan hanya dapat digunakan, dan pemesanan hanya dapat ditandai Selesai, apabila status pembayaran Lunas.
+
+42. Pembayaran yang sudah Lunas tidak dapat dikembalikan, sehingga sistem tidak menyediakan fitur pengembalian dana (refund). Pemesanan yang sudah Lunas tidak dapat dibatalkan oleh pengguna maupun admin.
+
+43. Admin mengelola informasi QRIS, yaitu nama merchant dan gambar kode QRIS, yang ditampilkan kepada pengguna pada halaman pembayaran.
+
+44. Denda atau biaya ganti rugi (aturan 25) ditagihkan terpisah dari tagihan pemesanan dan tidak mempengaruhi status pemesanan. Pembayarannya dicatat oleh admin dengan status Belum Dibayar atau Lunas. Status ini terpisah dari alur status pembayaran pemesanan pada aturan 37.
+
+H. Penguncian Harga & Perubahan Jadwal
+
+45. Saat pemesanan dibuat, sistem menyimpan salinan (snapshot) seluruh komponen harga, yaitu tarif ruangan, jumlah dan harga add-ons, paket konsumsi, corkage fee, persentase diskon, dan total tagihan. Perubahan tarif, harga add-ons, harga konsumsi, corkage fee, atau ketentuan diskon setelahnya tidak mengubah pemesanan yang sudah dibuat. Total tagihan yang dibayar pengguna selalu sama dengan total tagihan yang ditampilkan pada saat konfirmasi pemesanan.
+
+46. Apabila ruangan tidak dapat digunakan setelah pemesanan disetujui (misalnya berubah menjadi Maintenance, rusak, atau terjadi kendala operasional), admin dapat menjadwal ulang pemesanan tersebut. Untuk pemesanan yang sudah Lunas, penjadwalan ulang menjaga status Lunas dan total tagihan tanpa biaya tambahan, memerlukan persetujuan pengguna, dan jadwal pengganti tidak boleh bertabrakan dengan pemesanan berstatus Disetujui (aturan 13). Pemesanan yang belum Lunas dapat dibatalkan oleh admin dengan alasan tertulis sesuai aturan 17. Setiap perubahan jadwal dicatat sesuai aturan 16 dan 34, serta diberitahukan kepada pengguna sesuai aturan 35.
+
+47. Pemesanan berstatus Menunggu yang waktu mulainya sudah terlewati tanpa diproses admin otomatis berstatus Dibatalkan oleh sistem dengan alasan tidak diproses sebelum waktu penggunaan.
+
+Catatan:
+- Nilai yang ditulis di dalam kurung siku [ ] adalah usulan yang masih menunggu keputusan final dari tim dan pengelola ruangan (jam operasional, batas durasi, batas waktu pemesanan, persentase diskon, toleransi keterlambatan, tarif denda, penanganan pemesanan akun nonaktif, batas waktu pembayaran, perhitungan add-ons dan konsumsi, serta batas H-1 pembatalan).
+- Perubahan utama dari Revisi 3 (kebijakan tanpa refund): admin tidak dapat membatalkan pemesanan Lunas (aturan 15, 17, 42); akun nonaktif hanya membatalkan pemesanan yang belum Lunas, yang Lunas tetap berlaku (aturan 31); denda Lunas tidak dikembalikan (aturan 25); halaman pembayaran dan konfirmasi pemesanan wajib memuat pemberitahuan tanpa refund (aturan 38); penjadwalan ulang bila ruangan tidak dapat digunakan (aturan 46).
+- Perubahan lain dari Revisi 3: konsumsi bersifat opsional (aturan 9); harga dikunci saat pemesanan dibuat (aturan 45); batas waktu pembayaran tidak melewati waktu mulai penggunaan (aturan 39); aturan batas pemesanan diperjelas menjadi paling lambat H-1 (aturan 5); pemetaan tarif dan penjelasan diskon dipertegas (aturan 6, 7); stok add-ons diperiksa ulang saat persetujuan (aturan 8, 14); pemeriksaan tabrakan memakai tanggal dan jam sehingga mencakup multi-hari (aturan 13); aksi otomatis dicatat dengan pelaku Sistem (aturan 16, 34); pemesanan Menunggu yang terlewat otomatis dibatalkan (aturan 47); aturan 20 menegaskan tidak ada hapus permanen; notifikasi mencakup perubahan jadwal (aturan 35).
+- Hal yang perlu diputuskan: penjadwalan ulang pemesanan Lunas (aturan 46) membutuhkan persetujuan pengguna. Belum ditentukan perlakuan apabila pengguna menolak seluruh jadwal pengganti atau tidak ada jadwal pengganti yang tersedia.

@@ -1,0 +1,176 @@
+Noted : pada saat prompt untuk revisinya sambil kasih business rules nya
+
+Revisi: desain
+
+User 1: Landing Page
+
+  ----------------------------------------------------------------------------------------------------------------------------------------
+  Perbaikan                                                     Frame
+  ------------------------------------------------------------- --------------------------------------------------------------------------
+  (+) Ruangan unggulan, fasilitas dan layanan, cara reservasi   [A] 01 - Landing Page, section baru di antara Layanan anggota dan Footer
+
+  ----------------------------------------------------------------------------------------------------------------------------------------
+
+User 2: Registrasi dan Login
+
+  -----------------------------------------------------------------------------------------------------------
+  Perbaikan                                               Frame
+  ------------------------------------------------------- ---------------------------------------------------
+  (+) Error validasi registrasi dan registrasi berhasil   [A] frame baru dari duplikat 02 - Register
+
+  (+) Login gagal dan akun dinonaktifkan                  [A] frame baru dari duplikat 02 - Login
+
+  (+) Link reset terkirim dan email tidak terdaftar       [A] frame baru dari duplikat 02 - Forget Password
+
+  (+) Password baru berhasil dan link tidak valid         [A] frame baru dari duplikat 02 - New Password
+  -----------------------------------------------------------------------------------------------------------
+
+User 3: Dashboard
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+| Perbaikan                                                                                                                                                | Frame                                                                                        |
++==========================================================================================================================================================+==============================================================================================+
+| Tambah kartu Selesai (jadi 6 kartu status)                                                                                                               | [A] 03 · Dashboard › baris kartu (Total pemesanan, Menunggu, Disetujui, Ditolak, Dibatalkan) |
+|                                                                                                                                                          |                                                                                              |
+| Noted: Kalau terasa sempit, kartu Total pemesanan boleh dijadikan teks ringkas di dekat judul ("12 pemesanan") sehingga row cuma 5 kartu.                |                                                                                              |
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+| Tambah kolom status pembayaran                                                                                                                           | [A] 03 · Dashboard › Pemesanan terbaru (Judul kolom)                                         |
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+| Teks kartu Disetujui diganti dari "Siap untuk digunakan" menjadi "X menunggu pembayaran". Isi X dengan jumlah pemesanan yang Disetujui tapi belum Lunas. | [A] 03 · Dashboard › Disetujui                                                               |
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+| Panel "Menunggu pembayaran" berisi pemesanan yang belum dibayar beserta hitung mundur.                                                                   | Dashboard, kartu baru(selesai)                                                               |
+|                                                                                                                                                          |                                                                                              |
+| Panel "Denda belum dibayar" hanya muncul bila ada denda, dan boleh berbentuk banner atau kartu kecil.                                                    |                                                                                              |
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+| (+) Panel menunggu pembayaran dengan hitung mundur                                                                                                       | [A] 03 · Dashboard, di dekat Jadwal terdekat                                                 |
++----------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
+
+User 4: Daftar dan Detail Ruangan
+
+  --------------------------------------------------------------------------------------------------------------------------------------
+  Perbaikan                                            Frame
+  ---------------------------------------------------- ---------------------------------------------------------------------------------
+  (+) Pagination atau muat lebih banyak                [B] 01 · Daftar ruangan › Room collection (teks "Menampilkan 6 dari 6 ruangan")
+
+  Tambah daftar ulasan (sekarang hanya angka rating)   [B] 03 · Detail ruangan › Room heading dan Room information & booking
+  --------------------------------------------------------------------------------------------------------------------------------------
+
+User 5: Pemesanan Ruangan
+
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Perbaikan                                                                                    Frame
+  -------------------------------------------------------------------------------------------- -------------------------------------------------------------------------------------
+  Ganti "Pembatalan gratis hingga 24 jam", tambah pemberitahuan tanpa refund                   [B] panel pemesanan di semua frame 03
+
+  (+) Kalender mengunci tanggal di luar H-1 sampai 30 hari                                     [A] Calendar Design
+
+  (+) State jadwal bentrok, error validasi, loading                                            [B] frame baru dari duplikat 03 · Detail ruangan - per jam
+
+  (+) Halaman konfirmasi pemesanan (harga dikunci, menunggu persetujuan admin, tanpa refund)   Frame baru, misalnya "05 · Konfirmasi pemesanan" (belum terlihat di [A] maupun [B])
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+User 6: Riwayat dan Status Pemesanan
+
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Perbaikan                                                                                                                                                 Frame
+  --------------------------------------------------------------------------------------------------------------------------------------------------------- -------------------------------------------------
+  Perjalanan "Disetujui Admin & pembayaran lunas" salah. Tampilkan dua pill. Hitung mundur 24 jam. Ganti teks ketentuan pembatalan. Hapus "Biaya layanan"   [C] 06 / Detail — Disetujui - blm bayar
+
+  (+) Halaman daftar riwayat (status pembayaran, penanda sisa waktu, filter, kondisi kosong)                                                                Frame baru, misalnya "06 · Riwayat pemesanan"
+
+  (+) Detail Ditolak (alasan penolakan)                                                                                                                     Frame baru "06 / Detail — Ditolak"
+
+  (+) Detail Dibatalkan (batas waktu, akun nonaktif, tidak diproses)                                                                                        Frame baru "06 / Detail — Dibatalkan"
+
+  (+) Detail Selesai dan terlambat                                                                                                                          Frame baru "06 / Detail — Selesai"
+
+  (+) Perubahan jadwal dan setuju atau tolak jadwal pengganti                                                                                               Frame baru "06 / Detail — Jadwal diubah"
+
+  (+) Dialog konfirmasi pembatalan                                                                                                                          Frame baru dari duplikat 06 / Detail — Menunggu
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Noted:
+
+1. Halaman daftar riwayat (frame baru "06 · Riwayat pemesanan")
+Halaman berisi semua pemesanan milik pengguna, dibuka dari menu "Pemesanan saya". Isinya:
+
+-   Daftar pemesanan (nomor, ruangan, tanggal dan waktu, total biaya, status pemesanan, status pembayaran).
+
+-   Penanda "menunggu pembayaran" beserta sisa waktu, dengan tautan ke detail untuk menekan Bayar Sekarang.
+
+-   Filter berdasarkan status dan tanggal.
+
+-   Tampilan kosong ("Belum ada pemesanan") untuk pengguna baru atau hasil filter yang tidak ada.
+
+Sekarang yang kamu punya baru halaman detail, belum halaman yang mengantar pengguna ke detail itu.
+
+2. Detail Ditolak ("06 / Detail — Ditolak")
+Tampilan detail pemesanan ketika admin menolak. Isinya:
+
+-   Pill status Ditolak.
+
+-   Kotak alasan penolakan (wajib ada sesuai aturan 11).
+
+-   Kalau penolakan otomatis oleh sistem karena jadwal bertabrakan, alasannya ditulis begitu.
+
+-   Tombol "Pesan lagi" atau "Cari ruangan lain".
+
+Di dashboard sudah ada kartu "Lihat alasan penolakan", jadi alasannya harus punya tempat tampil.
+
+3. Detail Dibatalkan ("06 / Detail — Dibatalkan")
+Tampilan ketika pemesanan batal. Alasannya ada beberapa jenis, dan tampilannya harus menyebut mana yang terjadi:
+
+-   Dibatalkan oleh pengguna.
+
+-   Dibatalkan admin dengan alasan tertulis.
+
+-   Batas waktu pembayaran terlewati (oleh Sistem).
+
+-   Akun dinonaktifkan.
+
+-   Tidak diproses admin sebelum waktu penggunaan (aturan 47).
+
+Keterangan pelaku (pengguna, admin, atau Sistem) dan waktunya ikut ditampilkan di "Perjalanan pemesanan".
+
+4. Detail Selesai dan terlambat ("06 / Detail — Selesai")
+Tampilan setelah ruangan digunakan dan admin menandai Selesai. Isinya:
+
+-   Pill Selesai dan jam keluar aktual.
+
+-   Penanda terlambat bila melewati jam selesai ditambah toleransi.
+
+-   Tombol "Beri rating dan ulasan" (User 9, hanya muncul di status Selesai).
+
+-   Bila ada denda, informasi nominalnya.
+
+5. Perubahan jadwal ("06 / Detail — Jadwal diubah")
+Dipakai bila ruangan tidak bisa digunakan setelah disetujui (misalnya Maintenance) dan admin menjadwal ulang (aturan 46). Isinya:
+
+-   Jadwal lama dan jadwal pengganti.
+
+-   Alasan penjadwalan ulang.
+
+-   Untuk pemesanan Lunas: tombol Setuju atau Tolak jadwal pengganti. Total tagihan dan status Lunas tidak berubah, dan tidak ada biaya tambahan.
+
+Ini kasus khusus, jadi prioritasnya paling rendah dibanding lima lainnya.
+
+6. Dialog konfirmasi pembatalan (dari duplikat Detail — Menunggu)
+Pop-up kecil yang muncul setelah pengguna menekan "Batalkan pemesanan", supaya tidak batal karena salah klik. Isinya:
+
+-   Ringkasan pemesanan yang akan dibatalkan.
+
+-   Peringatan bahwa pembatalan tidak bisa diurungkan.
+
+-   Tombol "Ya, batalkan" dan "Kembali".
+
+Untuk pemesanan Disetujui belum Lunas, ditambahkan info batas pembatalan (paling lambat H-1).
+
+
+
+Tambahan untuk menu ruangan di admin dashboard
+
+udah gacor tuh admin 1,2,3 cuman di admin 3 yang daftar ruangan tambahin tulisan 
+"tampilkan lebih banyak" yg kalo di klik dia ntar nampilin banyak ruangan , 
+mending rubah di desgin nya atau pas ntar di codingannya
+
+sama tambahin fitur search ruangan

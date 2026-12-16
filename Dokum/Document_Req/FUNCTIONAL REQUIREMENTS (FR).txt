@@ -1,0 +1,281 @@
+# FUNCTIONAL REQUIREMENTS (FR)
+## VELORA
+## Sistem Informasi Reservasi dan Pemesanan Ruangan
+
+### A. USER
+
+**FR-001 – Landing Page**  
+Sistem harus menyediakan halaman utama yang menampilkan informasi perusahaan, layanan reservasi, daftar ruangan unggulan, fasilitas, tata cara reservasi, ketentuan pembayaran, testimoni, dan informasi kontak.
+
+**FR-002 – Registrasi Akun**  
+Sistem harus menyediakan fitur registrasi dengan input nama lengkap, email, nomor telepon, dan password serta melakukan validasi data.
+
+**FR-003 – Login dan Logout**  
+Sistem harus menyediakan fitur login menggunakan email dan password serta logout sesuai hak akses pengguna.
+
+**FR-004 – Lupa Password**  
+Sistem harus menyediakan fitur pemulihan password bagi pengguna yang mengalami kendala saat login.
+
+**FR-005 – Validasi Status Akun**  
+Sistem harus memeriksa status akun saat login dan menolak akses apabila akun dinonaktifkan.
+
+**FR-006 – Pengalihan Berdasarkan Role**  
+Sistem harus mengarahkan pengguna ke halaman yang sesuai berdasarkan role akun yang dimiliki.
+
+**FR-007 – Dashboard Pengguna**  
+Sistem harus menampilkan ringkasan jumlah pemesanan, status pemesanan, pemesanan terbaru, jadwal terdekat, tagihan yang belum dibayar, denda, serta rekomendasi ruangan.
+
+**FR-008 – Daftar dan Detail Ruangan**  
+Sistem harus menampilkan daftar ruangan beserta foto, deskripsi, kapasitas, fasilitas, tata letak, tarif, jam operasional, ketentuan vendor luar, corkage fee, dan status ketersediaan.
+
+**FR-009 – Pencarian dan Filter Ruangan**  
+Sistem harus menyediakan fitur pencarian dan filter ruangan berdasarkan informasi yang tersedia.
+
+**FR-010 – Informasi Rating Ruangan**  
+Sistem harus menampilkan rata-rata rating dan ulasan pengguna pada setiap ruangan.
+
+**FR-011 – Pembuatan Pemesanan**  
+Sistem harus menyediakan fitur pemesanan ruangan dengan input ruangan, tanggal penggunaan, jenis durasi, waktu penggunaan, jumlah peserta, keperluan, dan kebutuhan tambahan.
+
+**FR-012 – Validasi Pemesanan**  
+Sistem harus memvalidasi jumlah peserta berdasarkan kapasitas ruangan, jam operasional, batas tanggal pemesanan, durasi penggunaan, status ruangan, dan ketersediaan jadwal.
+
+**FR-013 – Pemilihan Durasi**  
+Sistem harus menyediakan pilihan durasi pemesanan berupa Per Jam, Per Sesi/Harian, dan Multi-Hari sesuai ketentuan yang berlaku.
+
+**FR-014 – Pemilihan Add-ons**  
+Sistem harus menyediakan fitur pemilihan fasilitas tambahan berdasarkan harga satuan dan ketersediaan stok pada periode pemesanan.
+
+**FR-015 – Pemilihan Konsumsi dan Vendor**  
+Sistem harus menyediakan pilihan paket konsumsi pengelola, vendor sendiri, atau tanpa konsumsi sesuai ketentuan ruangan.
+
+**FR-016 – Perhitungan Biaya Pemesanan**  
+Sistem harus menghitung total tagihan secara otomatis berdasarkan tarif ruangan, durasi, diskon, add-ons, konsumsi, dan corkage fee apabila berlaku.
+
+**FR-017 – Konfirmasi Pemesanan**  
+Sistem harus menampilkan rincian pemesanan dan total tagihan sebelum pengguna mengonfirmasi pemesanan, termasuk informasi bahwa harga dikunci setelah pemesanan dibuat.
+
+**FR-018 – Informasi Ketentuan Pembayaran**  
+Sistem harus menampilkan pemberitahuan bahwa pembayaran yang sudah Lunas tidak dapat dikembalikan dan pemesanan yang sudah Lunas tidak dapat dibatalkan.
+
+**FR-019 – Riwayat Pemesanan**  
+Sistem harus menampilkan seluruh riwayat pemesanan pengguna beserta nomor pemesanan, ruangan, jadwal, total biaya, status pemesanan, dan status pembayaran.
+
+**FR-020 – Detail dan Perjalanan Pemesanan**  
+Sistem harus menampilkan detail pemesanan, rincian biaya, status pembayaran, serta riwayat perubahan status pemesanan.
+
+**FR-021 – Pembatalan Pemesanan**  
+Sistem harus menyediakan fitur pembatalan pemesanan sesuai ketentuan status dan batas waktu pembatalan yang berlaku.
+
+**FR-022 – Informasi Perubahan Pemesanan**  
+Sistem harus menampilkan alasan penolakan, pembatalan, keterlambatan pembayaran, perubahan jadwal, dan informasi keterlambatan penggunaan apabila terjadi.
+
+**FR-023 – Persetujuan Jadwal Pengganti**  
+Sistem harus menyediakan fitur bagi pengguna untuk menyetujui atau menolak usulan jadwal pengganti dari admin pada pemesanan yang sudah Lunas.
+
+**FR-024 – Halaman Pembayaran**  
+Sistem harus menyediakan halaman pembayaran untuk pemesanan berstatus Disetujui dan belum Lunas.
+
+**FR-025 – Informasi Tagihan Pembayaran**  
+Sistem harus menampilkan nomor pemesanan, rincian biaya, total tagihan, nama merchant, kode QRIS, dan batas waktu pembayaran.
+
+**FR-026 – Simulasi Pembayaran QRIS**  
+Sistem harus menyediakan simulasi pembayaran menggunakan QRIS dan menampilkan pesan Pembayaran Berhasil ketika kode QRIS dipindai dalam simulasi.
+
+**FR-027 – Pembaruan Status Pembayaran**  
+Sistem harus memperbarui status pembayaran secara otomatis dari Belum Dibayar menjadi Menunggu Pembayaran ketika pengguna memulai pembayaran, kemudian menjadi Lunas setelah pembayaran berhasil.
+
+**FR-028 – Batas Waktu Pembayaran**  
+Sistem harus menampilkan hitung mundur batas pembayaran dan membatalkan pemesanan secara otomatis apabila batas waktu terlewati sebelum pembayaran Lunas.
+
+**FR-029 – Pembuatan QR Code Bukti Pemesanan**  
+Sistem harus menghasilkan QR Code secara otomatis setelah pembayaran berhasil dan status pembayaran berubah menjadi Lunas.
+
+**FR-030 – Tampilan QR Code Bukti Pemesanan**  
+Sistem harus menampilkan QR Code pada halaman detail pemesanan yang telah Lunas agar dapat ditunjukkan pengguna kepada admin saat tiba di lokasi.
+
+**FR-031 – Riwayat Pembayaran**  
+Sistem harus menampilkan riwayat dan ringkasan pembayaran pengguna beserta status pembayaran masing-masing pemesanan.
+
+**FR-032 – Pembuatan Laporan Pengguna**  
+Sistem harus menyediakan formulir laporan dengan kategori Kerusakan, Kebersihan, Ketidaksesuaian Informasi, dan Pelayanan.
+
+**FR-033 – Dokumentasi Laporan**  
+Sistem harus menyediakan input deskripsi, tanggal kejadian, upload bukti dokumentasi, dan pemilihan pemesanan terkait sesuai ketentuan kategori laporan.
+
+**FR-034 – Riwayat dan Status Laporan**  
+Sistem harus menampilkan daftar laporan pengguna beserta status penanganan dan detail tindak lanjut dari admin.
+
+**FR-035 – Informasi Denda dan Ganti Rugi**  
+Sistem harus menampilkan daftar denda atau biaya ganti rugi beserta nominal, alasan, laporan terkait, dan status pembayarannya.
+
+**FR-036 – Rating dan Ulasan**  
+Sistem harus menyediakan fitur pemberian rating bintang 1 sampai 5 dan ulasan terhadap ruangan serta pelayanan setelah pemesanan berstatus Selesai.
+
+**FR-037 – Riwayat Rating dan Ulasan**  
+Sistem harus menampilkan riwayat rating dan ulasan yang pernah diberikan pengguna.
+
+**FR-038 – Profil Pengguna**  
+Sistem harus menyediakan fitur melihat dan mengubah informasi profil, foto profil, password, serta logout.
+
+---
+
+### B. ADMIN
+
+**FR-039 – Dashboard Admin**  
+Sistem harus menampilkan ringkasan jumlah pemesanan, status pemesanan, pembayaran, ketersediaan ruangan, laporan pengguna, jadwal penggunaan, dan rating.
+
+**FR-040 – Pengelolaan Data Ruangan**  
+Sistem harus menyediakan fitur menampilkan, menambahkan, mengubah, dan menonaktifkan data ruangan tanpa menghapus permanen data yang memiliki riwayat pemesanan.
+
+**FR-041 – Pengelolaan Fasilitas dan Add-ons**  
+Sistem harus menyediakan fitur menampilkan, menambahkan, mengubah, dan menonaktifkan fasilitas tambahan beserta pengaturan harga dan stok.
+
+**FR-042 – Pengelolaan Paket Konsumsi dan Vendor**  
+Sistem harus menyediakan fitur pengelolaan paket konsumsi, menu, harga per porsi, ketentuan vendor luar, dan corkage fee.
+
+**FR-043 – Pemeriksaan Permintaan Pemesanan**  
+Sistem harus menyediakan fitur melihat daftar permintaan pemesanan beserta detail pemesanan, rincian harga, jadwal, dan kebutuhan tambahan.
+
+**FR-044 – Persetujuan dan Penolakan Pemesanan**  
+Sistem harus menyediakan fitur menyetujui atau menolak permintaan pemesanan berdasarkan ketersediaan ruangan, jadwal, dan stok add-ons.
+
+**FR-045 – Alasan Penolakan Pemesanan**  
+Sistem harus mewajibkan admin mengisi alasan ketika menolak permintaan pemesanan.
+
+**FR-046 – Pembatalan Pemesanan**  
+Sistem harus menyediakan fitur pembatalan pemesanan berstatus Menunggu atau Disetujui yang belum Lunas dengan alasan tertulis.
+
+**FR-047 – Pengelolaan Pelaksanaan Pemesanan**  
+Sistem harus menampilkan daftar pemesanan Lunas yang jadwal penggunaannya hari ini atau sudah lewat.
+
+**FR-048 – Pemindaian QR Code Bukti Pemesanan**  
+Sistem harus menyediakan fitur pemindaian QR Code bagi admin untuk memeriksa validitas bukti pemesanan yang ditunjukkan oleh pengguna saat tiba di lokasi.
+
+**FR-049 – Validasi QR Code Bukti Pemesanan**  
+Sistem harus memvalidasi QR Code berdasarkan data pemesanan yang tersimpan di dalam sistem, termasuk keaslian kode, nomor pemesanan, status pembayaran, dan jadwal penggunaan.
+
+**FR-050 – Hasil Verifikasi QR Code**  
+Sistem harus menampilkan hasil pemindaian berupa status Valid atau Tidak Valid beserta informasi pemesanan, seperti nomor pemesanan, nama pengguna, nama ruangan, jadwal penggunaan, dan status pembayaran.
+
+**FR-051 – Validasi Akses Pengguna**  
+Sistem harus memastikan hanya pengguna dengan QR Code valid, pembayaran berstatus Lunas, dan jadwal penggunaan yang sesuai yang dapat diizinkan memasuki ruangan.
+
+**FR-052 – Penyelesaian Pemesanan**  
+Sistem harus menyediakan fitur bagi admin untuk menandai pemesanan sebagai Selesai hanya apabila pembayaran berstatus Lunas.
+
+**FR-053 – Pencatatan Jam Keluar**  
+Sistem harus menyediakan fitur pencatatan jam keluar aktual dan memberikan penanda keterlambatan apabila melewati batas toleransi.
+
+**FR-054 – Penjadwalan Ulang**  
+Sistem harus menyediakan fitur penjadwalan ulang pemesanan apabila ruangan tidak dapat digunakan, termasuk pemesanan yang sudah Lunas.
+
+**FR-055 – Persetujuan Jadwal Pengganti**  
+Sistem harus menampilkan status persetujuan pengguna terhadap usulan jadwal pengganti dan memastikan jadwal pengganti tidak bertabrakan.
+
+**FR-056 – Pengelolaan Pembayaran**  
+Sistem harus menampilkan daftar pembayaran beserta detail, status, dan riwayat pembayaran pengguna.
+
+**FR-057 – Pengelolaan Informasi QRIS**  
+Sistem harus menyediakan fitur mengubah informasi QRIS berupa nama merchant dan gambar kode QRIS yang ditampilkan pada halaman pembayaran.
+
+**FR-058 – Pengelolaan Pembayaran Denda**  
+Sistem harus menyediakan fitur pencatatan pembayaran denda atau biaya ganti rugi dengan status Belum Dibayar atau Lunas.
+
+**FR-059 – Pengelolaan Laporan Pengguna**  
+Sistem harus menyediakan fitur melihat daftar laporan, detail laporan, dan bukti dokumentasi yang dikirimkan pengguna.
+
+**FR-060 – Penanganan Laporan**  
+Sistem harus menyediakan fitur memperbarui status laporan dari Menunggu menjadi Diproses hingga Selesai serta mengisi tindak lanjut ketika laporan diselesaikan.
+
+**FR-061 – Pembuatan Laporan oleh Admin**  
+Sistem harus menyediakan fitur pembuatan laporan terkait kerusakan, kehilangan, keterlambatan, atau pelanggaran pengguna yang dikaitkan dengan data pemesanan.
+
+**FR-062 – Penetapan Denda dan Ganti Rugi**  
+Sistem harus menyediakan fitur penetapan nominal dan alasan denda atau biaya ganti rugi apabila pelanggaran terbukti.
+
+**FR-063 – Perhitungan Denda Keterlambatan**  
+Sistem harus menghitung denda keterlambatan secara otomatis berdasarkan tarif per jam dan jumlah jam keterlambatan dengan pembulatan ke atas.
+
+**FR-064 – Rating dan Evaluasi**  
+Sistem harus menampilkan daftar rating, ulasan, rata-rata rating setiap ruangan, dan ringkasan evaluasi pelayanan serta kondisi ruangan.
+
+**FR-065 – Activity Log Admin**  
+Sistem harus menampilkan riwayat aktivitas admin yang mencakup nama admin, jenis aktivitas, waktu, perubahan data, serta riwayat perubahan status pemesanan dan pembayaran.
+
+**FR-066 – Profil Admin**  
+Sistem harus menyediakan fitur melihat dan mengubah informasi profil admin, mengubah password, serta logout.
+
+---
+
+### C. IT / SUPERADMIN
+
+**FR-067 – Dashboard Superadmin**  
+Sistem harus menampilkan ringkasan jumlah akun pengguna dan admin, status akun, aktivitas sistem, serta informasi pemeliharaan sistem.
+
+**FR-068 – Pengelolaan Akun**  
+Sistem harus menyediakan fitur melihat, menambahkan, mengubah, menonaktifkan, dan mengaktifkan kembali akun pengguna maupun admin.
+
+**FR-069 – Pengelolaan Role dan Hak Akses**  
+Sistem harus menyediakan fitur pengaturan role dan hak akses setiap akun berdasarkan kewenangannya.
+
+**FR-070 – Validasi Penonaktifan Akun**  
+Sistem harus menampilkan peringatan dan menjalankan ketentuan pembatalan pemesanan yang belum Lunas ketika akun dinonaktifkan, sementara pemesanan yang sudah Lunas tetap berlaku.
+
+**FR-071 – Konfigurasi Sistem**  
+Sistem harus menyediakan fitur pengaturan konfigurasi aplikasi dan data master, termasuk jam operasional, batas durasi, batas waktu pemesanan, ketentuan diskon, toleransi keterlambatan, tarif denda, dan batas waktu pembayaran.
+
+**FR-072 – Backup Database**  
+Sistem harus menyediakan fitur pencadangan database serta menampilkan riwayat proses backup.
+
+**FR-073 – Recovery Database**  
+Sistem harus menyediakan fitur pemulihan database serta menampilkan informasi hasil proses recovery.
+
+**FR-074 – Activity Log Sistem**  
+Sistem harus menampilkan seluruh riwayat aktivitas penting yang dilakukan admin, superadmin, dan sistem, termasuk nama pelaku, jenis aktivitas, waktu, serta detail perubahan data.
+
+**FR-075 – Profil Superadmin**  
+Sistem harus menyediakan fitur melihat dan mengubah informasi profil superadmin, mengubah password, serta logout.
+
+---
+
+### D. SISTEM
+
+**FR-076 – Penguncian Harga Pemesanan**  
+Sistem harus menyimpan snapshot seluruh komponen harga saat pemesanan dibuat agar perubahan tarif dan ketentuan harga setelahnya tidak memengaruhi tagihan pemesanan tersebut.
+
+**FR-077 – Pemeriksaan Ketersediaan Jadwal**  
+Sistem harus memeriksa bentrokan jadwal berdasarkan ruangan, tanggal, dan waktu penggunaan, termasuk pemesanan multi-hari.
+
+**FR-078 – Pemeriksaan Ulang Saat Persetujuan**  
+Sistem harus memeriksa ulang status ruangan, bentrokan jadwal, dan ketersediaan stok add-ons sebelum pemesanan disetujui admin.
+
+**FR-079 – Penolakan Otomatis Pemesanan**  
+Sistem harus menolak secara otomatis pemesanan berstatus Menunggu yang bertabrakan setelah pemesanan lain disetujui.
+
+**FR-080 – Pembatalan Otomatis Pemesanan**  
+Sistem harus membatalkan pemesanan secara otomatis apabila batas waktu pembayaran terlewati atau waktu mulai penggunaan telah terlewati tanpa diproses admin.
+
+**FR-081 – Pencatatan Perubahan Status**  
+Sistem harus mencatat setiap perubahan status pemesanan dan pembayaran beserta waktu, pelaku, status lama, status baru, dan alasan apabila tersedia.
+
+**FR-082 – Notifikasi Pengguna**  
+Sistem harus mengirimkan notifikasi di dalam aplikasi kepada pengguna apabila terjadi perubahan status pemesanan, pembayaran, jadwal, atau laporan.
+
+**FR-083 – Perhitungan Rata-rata Rating**  
+Sistem harus menghitung rata-rata rating setiap ruangan berdasarkan seluruh penilaian pengguna dan membulatkannya menjadi satu angka desimal.
+
+**FR-084 – Pembuatan QR Code Otomatis**  
+Sistem harus membuat QR Code unik yang terhubung dengan data pemesanan setelah pembayaran berhasil dan status pembayaran berubah menjadi Lunas.
+
+**FR-085 – Validasi Keaslian QR Code**  
+Sistem harus memeriksa keaslian QR Code berdasarkan identitas pemesanan yang tersimpan di dalam sistem dan menolak QR Code yang tidak terdaftar atau tidak sesuai.
+
+**FR-086 – Validasi Jadwal Penggunaan QR Code**  
+Sistem harus memastikan QR Code hanya dapat dinyatakan valid apabila digunakan sesuai tanggal dan jadwal pemesanan yang berlaku.
+
+**FR-087 – Validasi Status Pembayaran QR Code**  
+Sistem harus memastikan QR Code hanya dapat dinyatakan valid apabila pemesanan terkait memiliki status pembayaran Lunas.
+
+**FR-088 – Pencatatan Verifikasi QR Code**  
+Sistem harus mencatat aktivitas pemindaian QR Code beserta hasil verifikasi, data pemesanan, waktu pemindaian, dan admin yang melakukan pemindaian.

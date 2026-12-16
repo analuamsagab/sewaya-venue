@@ -89,6 +89,7 @@
     --focus-ring:    0 0 0 3px rgba(111, 81, 59, 0.16);
     --overlay-hero:  linear-gradient(90deg, rgba(227, 216, 202, 0.97) 0%, rgba(227, 216, 202, 0.63) 45%, rgba(227, 216, 202, 0.02) 100%);
     --overlay-hero-mobile: linear-gradient(180deg, rgba(227, 216, 202, 0.96) 0%, rgba(227, 216, 202, 0.86) 55%, rgba(227, 216, 202, 0.50) 100%);
+    --overlay-auth-hero: linear-gradient(180deg, rgba(38, 29, 21, 0.28) 0%, rgba(38, 29, 21, 0.12) 38%, rgba(38, 29, 21, 0.68) 100%);
 
     /* layout */
     --sidebar-w: 250px;

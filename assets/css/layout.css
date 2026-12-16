@@ -248,72 +248,168 @@
 }
 
 /* ============================================================
-   Layout auth (mobile-first: satu kolom, lalu split screen)
+   Layout auth (foto brand + panel form)
    ============================================================ */
 .auth {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     min-height: 100vh;
-    background: var(--cream-300);
+    min-height: 100svh;
+    background: var(--cream-50);
 }
 
-.auth__panel {
-    min-height: 100vh;
-    padding: 20px 20px 36px;
+.auth__media {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
     display: flex;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100svh;
     flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 48px;
+    background-color: var(--brown-600);
+    background-image: url("/assets/img/hero-ballroom.jpg");
+    background-size: cover;
+    background-position: center;
+    color: var(--white);
 }
 
-.auth__inner {
-    width: 100%;
-    max-width: 359px;
-    margin-inline: auto;
-    display: flex;
-    flex-direction: column;
+.auth__media::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: var(--overlay-auth-hero);
+}
+
+.auth__media > * {
+    position: relative;
+    z-index: 1;
 }
 
 .auth__brand {
     display: inline-block;
-    margin: 0 0 32px;
     align-self: flex-start;
+    color: var(--white);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.auth__visual-copy {
+    width: min(100%, 610px);
+    margin-top: auto;
+    padding-bottom: clamp(96px, 16vh, 196px);
+}
+
+.auth__visual-copy h2 {
+    font-family: var(--font-display);
+    font-size: clamp(30px, 3.15vw, 40px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+
+.auth__visual-copy > span {
+    display: block;
+    width: 100%;
+    max-width: 475px;
+    height: 1px;
+    margin: 18px 0 12px;
+    background: var(--cream-200);
+}
+
+.auth__visual-copy p {
+    max-width: 570px;
+    color: var(--cream-100);
+    font-size: var(--text-base);
+    line-height: 1.55;
+}
+
+.auth__panel {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    align-items: center;
+    justify-content: center;
+    padding: 54px clamp(30px, 5.6vw, 78px);
+    background: var(--cream-50);
+}
+
+.auth__inner {
+    width: 100%;
+    max-width: 384px;
+    margin: auto;
 }
 
 .auth__content {
     width: 100%;
 }
 
-.auth__media {
-    display: none;
+.auth__panel > .auth__content {
+    max-width: 384px;
 }
 
-/* Desktop: panel kiri + foto, kolom form dipusatkan tanpa mengubah lebarnya. */
-@media (min-width: 861px) {
+.auth__panel > .auth__brand {
+    margin: 0 auto 28px;
+    color: var(--primary);
+}
+
+@media (max-width: 1100px) and (min-width: 861px) {
     .auth {
-        display: grid;
-        grid-template-columns: 49.3% 50.7%;
-    }
-
-    .auth__panel {
-        min-height: 0;
-        padding: 20px 38px 8px;
-    }
-
-    .auth__brand {
-        margin-bottom: 44px;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     }
 
     .auth__media {
-        display: block;
-        background-color: var(--sand-300);
-        background-image: url("/assets/img/auth-hall.jpg");
-        background-size: cover;
-        background-position: center;
+        padding: 36px;
+    }
+
+    .auth__panel {
+        padding-inline: 34px;
     }
 }
 
-/* Di layar yang lebih tinggi dari frame Figma (595 px), blok form boleh turun
-   ke tengah. Di 885x595 posisinya tetap di atas seperti referensi. */
-@media (min-width: 861px) and (min-height: 596px) {
+@media (max-width: 860px) {
+    .auth {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 176px auto;
+        min-height: 100vh;
+        min-height: 100svh;
+    }
+
+    .auth__media {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 176px;
+        padding: 24px;
+        background-position: center 44%;
+    }
+
+    .auth__brand {
+        font-size: 17px;
+    }
+
+    .auth__visual-copy {
+        display: none;
+    }
+
+    .auth__panel {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: auto;
+        padding: 34px 24px 48px;
+    }
+
     .auth__inner {
-        margin-block: auto;
+        max-width: 480px;
+        margin: 0 auto;
     }
 }
 

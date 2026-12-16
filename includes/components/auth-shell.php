@@ -2,16 +2,26 @@
 declare(strict_types=1);
 
 /**
- * Kerangka halaman auth: panel kiri berisi form, panel kanan foto.
- * Judul 40px Inter seperti di Figma.
+ * Kerangka halaman auth dengan foto dan pesan brand di kiri, form di kanan.
  */
-function auth_buka(string $kelas = ''): void
+function auth_buka(
+    string $kelas = '',
+    string $judulVisual = 'Ruang untuk setiap cerita.',
+    string $deskripsiVisual = 'Pesan ruang pilihan Anda dengan nyaman bersama VELORA.'
+): void
 {
     ?>
 <div class="auth<?= $kelas !== '' ? ' ' . e($kelas) : '' ?>">
-    <div class="auth__panel">
+    <aside class="auth__media">
+        <a class="brand auth__brand" href="<?= e(url('beranda')) ?>"><?= e(nama_aplikasi()) ?></a>
+        <div class="auth__visual-copy">
+            <h2><?= e($judulVisual) ?></h2>
+            <span aria-hidden="true"></span>
+            <p><?= e($deskripsiVisual) ?></p>
+        </div>
+    </aside>
+    <main class="auth__panel">
         <div class="auth__inner">
-            <a class="brand auth__brand" href="<?= e(url('beranda')) ?>"><?= e(nama_aplikasi()) ?></a>
             <div class="auth__content">
     <?php
 }
@@ -21,15 +31,14 @@ function auth_tutup(): void
     ?>
             </div>
         </div>
-    </div>
-    <div class="auth__media" role="img" aria-label="Lorong venue <?= e(nama_aplikasi()) ?>"></div>
+    </main>
 </div>
     <?php
 }
 
 function auth_judul(string $eyebrow, string $judul, string $lead = '', bool $garis = true): string
 {
-    $html = '<p class="auth__eyebrow">' . e($eyebrow) . '</p>';
+    $html = $eyebrow !== '' ? '<p class="auth__eyebrow">' . e($eyebrow) . '</p>' : '';
     $html .= '<h1 class="auth__title">' . e($judul) . '</h1>';
 
     if ($garis) {

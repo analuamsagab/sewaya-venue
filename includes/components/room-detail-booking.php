@@ -146,8 +146,7 @@ function panel_pemesanan_ruangan(array $ruangan, bool $tersedia, array $draf = [
                  <input id="room-duration-multi" type="radio" name="jenis_durasi"
                         value="multi_hari"<?= $jenisDurasi === 'multi_hari' ? ' checked' : '' ?><?= $hargaPerHari === null ? ' disabled' : '' ?>>
                  <span class="duration-option__name">Multi-Hari</span>
-                <small>Rentang tanggal</small>
-                <?php if ($hargaPerHari === null): ?><small>Tarif belum ditetapkan</small><?php endif; ?>
+                <small><?= $hargaPerHari === null ? 'Tarif belum ditetapkan' : 'Rentang tanggal' ?></small>
             </label>
         </fieldset>
 
